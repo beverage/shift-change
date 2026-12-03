@@ -161,35 +161,34 @@ namespace ShiftChange
                 return;
             }
 
-            // Re-validate before anything comes off: the walk is long enough for the uniform to
-            // be hauled away or a garment to burn, and stripping first would leave the pawn naked.
-            toWear.RemoveAll(a => a == null || a.ParentHolder != stand || !SwapPlan.CanWear(pawn, a));
-
-            // Dress direction only: toWear may have just shrunk, so the decency pass runs again
-            // on what is left, and may hold more garments back or refuse. The return trip's guard
-            // below asks a different question (see WearingAnythingBesides), and deposit-only
-            // issues nothing, so the test below covers it.
-            if (!undressing && !comp.DepositOnly
-                && !SwapPlan.KeepThemDecent(pawn, toWear, toStore))
+            if (!undressing)
             {
-                NothingToWear(comp);
-                return;
+                // Re-plan on arrival: the walk is long enough for the uniform or settings to
+                // change, and stripping garments displaced by an item that is no longer there
+                // would leave the pawn bare.
+                if (!SwapPlan.BuildDress(pawn, stand, toWear, toStore))
+                {
+                    NothingToWear(comp);
+                    return;
+                }
             }
-            // On the return trip and at a deposit-only stand an empty incoming set is expected, so
-            // both ask whether the pawn stays dressed. On the return trip it can mean the dress
-            // trip displaced nothing (a stand sharing no apparel layer with the pawn's own
-            // clothes), and the uniform should still come off; giving up would donate it
-            // permanently. Deposit-only is judged by coverage (WouldBeNude, as BuildDeposit
-            // planned it), not by WearingAnythingBesides's garment count: a shield belt alone
-            // passes the count and leaves a pawn who has no shirt or trousers bare.
-            bool stillDressed = comp.DepositOnly
-                ? !SwapPlan.WouldBeNude(pawn, toStore)
-                : WearingAnythingBesides(toStore);
-            bool issuesNothingByDesign = undressing || comp.DepositOnly;
-            if (toWear.Count == 0 && (!issuesNothingByDesign || !stillDressed))
+            else
             {
-                NothingToWear(comp);
-                return;
+                // Re-validate before anything comes off: parked clothes may have been hauled away,
+                // burnt, or stopped fitting during the walk.
+                toWear.RemoveAll(a => a == null || a.ParentHolder != stand || !SwapPlan.CanWear(pawn, a));
+
+                // On the return trip an empty incoming set is expected (the dress trip may have
+                // displaced nothing), so ask whether the pawn still stays dressed. Deposit-only is
+                // judged by coverage rather than garment count so a belt alone does not pass.
+                bool stillDressed = comp.DepositOnly
+                    ? !SwapPlan.WouldBeNude(pawn, toStore)
+                    : WearingAnythingBesides(toStore);
+                if (toWear.Count == 0 && !stillDressed)
+                {
+                    NothingToWear(comp);
+                    return;
+                }
             }
 
             // The pawn's garments come off first, as in vanilla's own driver: Wear() drops any

@@ -128,7 +128,16 @@ namespace ShiftChange
                 {
                     continue;
                 }
-                if (!stand.CanBeClaimedBy(pawn) || !SwapPlan.WouldDress(pawn, stand.Stand))
+                if (!stand.CanBeClaimedBy(pawn))
+                {
+                    continue;
+                }
+                int distance = pawn.Position.DistanceToSquared(parent.Position);
+                if (distance >= bestDistance)
+                {
+                    continue;
+                }
+                if (!SwapPlan.WouldDress(pawn, stand.Stand))
                 {
                     continue;
                 }
@@ -148,11 +157,6 @@ namespace ShiftChange
                     continue;
                 }
                 if (!pawn.CanReserveAndReach(parent, PathEndMode.InteractionCell, Danger.Deadly))
-                {
-                    continue;
-                }
-                int distance = pawn.Position.DistanceToSquared(parent.Position);
-                if (distance >= bestDistance)
                 {
                     continue;
                 }

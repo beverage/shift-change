@@ -132,21 +132,28 @@ namespace ShiftChange
             // the thing lay. The arms ask at a job boundary, before the pickup; the
             // catch-up sweep can ask mid-carry, where the carrier's room is the one
             // a freed stand would have to be in to match anyway.
+            JobPlace read;
             if (JobRoomTargets.UsesTargetB(job.def))
             {
-                IntVec3 carried = job.targetB.HasThing
-                    ? job.targetB.Thing.PositionHeld
-                    : job.targetB.Cell;
-                if (carried.IsValid && carried.InBounds(map))
+                PlaceRead b = ReadPlace(job.targetB, map, out read);
+                if (b == PlaceRead.Here)
                 {
-                    return new JobPlace(carried, RoomBearing(carried, job.targetB, map));
+                    return read;
+                }
+                if (b == PlaceRead.OtherMap)
+                {
+                    return JobPlace.Invalid;
                 }
             }
 
-            IntVec3 cell = job.targetA.HasThing ? job.targetA.Thing.PositionHeld : job.targetA.Cell;
-            if (cell.IsValid && cell.InBounds(map))
+            PlaceRead a = ReadPlace(job.targetA, map, out read);
+            if (a == PlaceRead.Here)
             {
-                return new JobPlace(cell, RoomBearing(cell, job.targetA, map));
+                return read;
+            }
+            if (a == PlaceRead.OtherMap)
+            {
+                return JobPlace.Invalid;
             }
 
             List<LocalTargetInfo> queue = job.targetQueueA;
@@ -154,10 +161,14 @@ namespace ShiftChange
             {
                 for (int i = 0; i < queue.Count; i++)
                 {
-                    IntVec3 queued = queue[i].HasThing ? queue[i].Thing.PositionHeld : queue[i].Cell;
-                    if (queued.IsValid && queued.InBounds(map))
+                    PlaceRead q = ReadPlace(queue[i], map, out read);
+                    if (q == PlaceRead.Here)
                     {
-                        return JobPlace.At(queued);
+                        return read;
+                    }
+                    if (q == PlaceRead.OtherMap)
+                    {
+                        return JobPlace.Invalid;
                     }
                 }
             }

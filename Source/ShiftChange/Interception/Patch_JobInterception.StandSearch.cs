@@ -132,6 +132,16 @@ namespace ShiftChange
             {
                 return;
             }
+            // Skip any candidate that cannot beat the current winner before running dress plans
+            // and reachability checks.
+            bool personal = comp.IsAssignedTo(pawn);
+            int distance = pawn.Position.DistanceToSquared(thing.Position);
+            if (best != null
+                && !(personal && !bestIsPersonal)
+                && !(personal == bestIsPersonal && distance < bestDistance))
+            {
+                return;
+            }
             // The player stopped this cycle: the candidate is the stand they changed back at, or
             // covers that stand for the same trigger.
             if (LatchBlocks(pawn, comp, trigger))
@@ -164,15 +174,6 @@ namespace ShiftChange
             // instead of moving on to the free stand beside it. Asked last, as CanReserveAndReach
             // is much the costliest gate.
             if (!pawn.CanReserveAndReach(thing, PathEndMode.InteractionCell, Danger.Deadly))
-            {
-                return;
-            }
-
-            bool personal = comp.IsAssignedTo(pawn);
-            int distance = pawn.Position.DistanceToSquared(thing.Position);
-            if (best != null
-                && !(personal && !bestIsPersonal)
-                && !(personal == bestIsPersonal && distance < bestDistance))
             {
                 return;
             }

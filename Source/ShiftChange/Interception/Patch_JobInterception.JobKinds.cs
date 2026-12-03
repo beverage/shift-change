@@ -354,10 +354,15 @@ namespace ShiftChange
         /// <see cref="TargetPlace"/> (A, the venue, or the queue).</summary>
         internal static JobPlace JoyTargetPlace(Job job, Map map)
         {
-            IntVec3 cell = job.targetB.HasThing ? job.targetB.Thing.PositionHeld : job.targetB.Cell;
-            if (cell.IsValid && cell.InBounds(map))
+            JobPlace read;
+            PlaceRead b = ReadPlace(job.targetB, map, out read);
+            if (b == PlaceRead.Here)
             {
-                return JobPlace.At(cell);
+                return read;
+            }
+            if (b == PlaceRead.OtherMap)
+            {
+                return JobPlace.Invalid;
             }
             return TargetPlace(job, map);
         }
