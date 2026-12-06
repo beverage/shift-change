@@ -116,23 +116,23 @@ namespace ShiftChange.Tests
         /// Stocking a new stand as the README tells a player to: it wants no weapon until one is
         /// ticked, and then the weapon's own row is enough for a hauler to bring one.
         /// </summary>
-        internal static void HaulerStocks(Story story, Scene scene, string defName)
+        internal static void HaulerStocks(Scenario scenario, Scene scene, string defName)
         {
             Pawn pawn = scene.Colonist;
             string name = pawn.LabelShort;
             ThingWithComps weapon = WeaponBesideADefaultStand(scene, defName);
-            if (!story.Check(weapon != null, "the game has " + defName))
+            if (!scenario.Check(weapon != null, "the game has " + defName))
             {
                 return;
             }
             string label = weapon.def.label;
-            story.Note("the stand is emptied and put on a new stand's settings, and a " + label + " lies at its foot");
-            story.Check(HaulAIUtility.HaulToStorageJob(pawn, weapon, false) == null,
+            scenario.Note("the stand is emptied and put on a new stand's settings, and a " + label + " lies at its foot");
+            scenario.Check(HaulAIUtility.HaulToStorageJob(pawn, weapon, false) == null,
                         "a new stand wants no weapon, so " + name + " would not haul the " + label + " to it");
 
             scene.OutfitStand.GetStoreSettings().filter.SetAllow(weapon.def, true);
             Job haul = HaulAIUtility.HaulToStorageJob(pawn, weapon, false);
-            if (!story.Check(haul?.def == JobDefOf.HaulToContainer,
+            if (!scenario.Check(haul?.def == JobDefOf.HaulToContainer,
                              "with the " + label + "'s own row ticked, " + name + " would haul it there"))
             {
                 return;
@@ -140,7 +140,7 @@ namespace ShiftChange.Tests
             pawn.jobs.TryTakeOrderedJob(haul, JobTag.Misc);
             JobDriver driver = pawn.jobs.curDriver;
             ClockRun run = GameClock.Step(() => pawn.jobs.curDriver != driver, 2000, scene.Hold);
-            story.Check(scene.OutfitStand.HeldWeapon == weapon,
+            scenario.Check(scene.OutfitStand.HeldWeapon == weapon,
                         "ordered to, " + name + " hauls it, and " + run.Ticks + " ticks later the " + label
                         + " is on the stand");
         }
@@ -150,13 +150,13 @@ namespace ShiftChange.Tests
         /// gap and returns false, since the comp <see cref="MakePersona"/> adds logs an error
         /// whenever it is equipped there. A test asks before it puts a persona weapon in a hand.
         /// </summary>
-        internal static bool PersonaCanBeEquipped(Story story, string what)
+        internal static bool PersonaCanBeEquipped(Scenario scenario, string what)
         {
             if (ModLister.RoyaltyInstalled)
             {
                 return true;
             }
-            story.KnownGap(false, what,
+            scenario.KnownGap(false, what,
                            "Royalty is not installed, and the game logs an error whenever a persona weapon is equipped without it");
             return false;
         }
@@ -239,53 +239,53 @@ namespace ShiftChange.Tests
         /// test of how a loan ends starts. False, the test failed with why, when it did not get
         /// there.
         /// </summary>
-        internal static bool Lend(Story story, Scene scene, out ThingWithComps issued, out ThingWithComps own)
+        internal static bool Lend(Scenario scenario, Scene scene, out ThingWithComps issued, out ThingWithComps own)
         {
             Pawn pawn = scene.Colonist;
             string name = pawn.LabelShort;
             issued = scene.OutfitStand.HeldWeapon;
             own = Arm(pawn, Autopistol);
-            if (!story.Check(issued != null && own != null,
+            if (!scenario.Check(issued != null && own != null,
                              "the stand holds a club, and " + name + " an autopistol of their own"))
             {
                 return false;
             }
-            return story.Check(StoryFixture.SwapNow(story, scene), name + " changes at the stand")
-                   & story.Check(pawn.equipment.Primary == issued, "the stand's club is in " + name + "'s hand")
-                   & story.Check(pawn.inventory.innerContainer.Contains(own), "and their autopistol in their pack");
+            return scenario.Check(FeatureFixture.SwapNow(scenario, scene), name + " changes at the stand")
+                   & scenario.Check(pawn.equipment.Primary == issued, "the stand's club is in " + name + "'s hand")
+                   & scenario.Check(pawn.inventory.innerContainer.Contains(own), "and their autopistol in their pack");
         }
 
         /// <summary>
         /// A loan closed with no trip back to the stand: the colonist's autopistol in hand, the
         /// stand's club in their pack, neither on the ground.
         /// </summary>
-        internal static bool Settled(Story story, Scene scene, ThingWithComps issued, ThingWithComps own)
+        internal static bool Settled(Scenario scenario, Scene scene, ThingWithComps issued, ThingWithComps own)
         {
             Pawn pawn = scene.Colonist;
             ThingOwner pack = pawn.inventory.innerContainer;
-            return story.Check(pawn.equipment.Primary == own, "their own autopistol is back in hand")
-                   & story.Check(!pack.Contains(own), "and out of their pack")
-                   & story.Check(pack.Contains(issued), "the stand's club is in their pack")
-                   & story.Check(!issued.Spawned && !own.Spawned, "with neither left on the ground")
-                   & Closed(story, scene);
+            return scenario.Check(pawn.equipment.Primary == own, "their own autopistol is back in hand")
+                   & scenario.Check(!pack.Contains(own), "and out of their pack")
+                   & scenario.Check(pack.Contains(issued), "the stand's club is in their pack")
+                   & scenario.Check(!issued.Spawned && !own.Spawned, "with neither left on the ground")
+                   & Closed(scenario, scene);
         }
 
         /// <summary>Nothing moved: the stand's club in hand, the colonist's autopistol in the pack.</summary>
-        internal static bool Untouched(Story story, Scene scene, ThingWithComps issued, ThingWithComps own)
+        internal static bool Untouched(Scenario scenario, Scene scene, ThingWithComps issued, ThingWithComps own)
         {
             Pawn pawn = scene.Colonist;
-            return story.Check(pawn.equipment.Primary == issued, "the club stays in hand")
-                   & story.Check(pawn.inventory.innerContainer.Contains(own), "their autopistol stays in their pack")
-                   & story.Check(!issued.Spawned && !own.Spawned, "with neither on the ground");
+            return scenario.Check(pawn.equipment.Primary == issued, "the club stays in hand")
+                   & scenario.Check(pawn.inventory.innerContainer.Contains(own), "their autopistol stays in their pack")
+                   & scenario.Check(!issued.Spawned && !own.Spawned, "with neither on the ground");
         }
 
         /// <summary>The ledger is closed, both weapons and the registry of loans included.</summary>
-        internal static bool Closed(Story story, Scene scene)
+        internal static bool Closed(Scenario scenario, Scene scene)
         {
-            return story.Check(!scene.Comp.OnShift, "the stand no longer counts anyone on shift")
-                   & story.Check(scene.Comp.issuedWeapon == null && scene.Comp.ownWeapon == null,
+            return scenario.Check(!scene.Comp.OnShift, "the stand no longer counts anyone on shift")
+                   & scenario.Check(scene.Comp.issuedWeapon == null && scene.Comp.ownWeapon == null,
                                  "its record of both weapons is cleared")
-                   & story.Check(CompShiftStand.OnShiftStandFor(scene.Colonist) == null,
+                   & scenario.Check(CompShiftStand.OnShiftStandFor(scene.Colonist) == null,
                                  "and no stand has " + scene.Colonist.LabelShort + " on shift");
         }
 
@@ -295,26 +295,26 @@ namespace ShiftChange.Tests
         /// flag, for every colonist, so on a list with that mod nothing is remembered. True when
         /// the club is remembered.
         /// </summary>
-        internal static bool HandIsRemembered(Story story, Pawn pawn, ThingWithComps issued)
+        internal static bool HandIsRemembered(Scenario scenario, Pawn pawn, ThingWithComps issued)
         {
-            return HandIsRemembered(story, pawn, issued, "the club");
+            return HandIsRemembered(scenario, pawn, issued, "the club");
         }
 
         /// <summary>
-        /// <see cref="HandIsRemembered(Story, Pawn, ThingWithComps)"/> for any weapon that was in
+        /// <see cref="HandIsRemembered(Scenario, Pawn, ThingWithComps)"/> for any weapon that was in
         /// hand, which <paramref name="what"/> names.
         /// </summary>
-        internal static bool HandIsRemembered(Story story, Pawn pawn, ThingWithComps weapon, string what)
+        internal static bool HandIsRemembered(Scenario scenario, Pawn pawn, ThingWithComps weapon, string what)
         {
             bool remembered = pawn.mindState.droppedWeapon == weapon;
             string sentence = "and " + what + " from their hand is remembered for them to fetch";
             if (ModActive("Orion.Hospitality"))
             {
-                story.KnownGap(remembered, sentence,
+                scenario.KnownGap(remembered, sentence,
                     "Hospitality's downed patch drops the engine's remember flag, for any colonist");
                 return remembered;
             }
-            return story.Check(remembered, sentence);
+            return scenario.Check(remembered, sentence);
         }
 
         /// <summary>
@@ -322,17 +322,17 @@ namespace ShiftChange.Tests
         /// has to be an order: started any other way the job waits behind Shift Change's trip
         /// back, and never meets the loan.
         /// </summary>
-        internal static bool OrderJob(Story story, Scene scene, JobDef def)
+        internal static bool OrderJob(Scenario scenario, Scene scene, JobDef def)
         {
             Pawn pawn = scene.Colonist;
             pawn.jobs.TryTakeOrderedJob(JobMaker.MakeJob(def, scene.OutfitStand), JobTag.Misc);
-            if (!story.Check(pawn.CurJobDef == def, "the order starts " + def.defName + ", not a change"))
+            if (!scenario.Check(pawn.CurJobDef == def, "the order starts " + def.defName + ", not a change"))
             {
                 return false;
             }
             JobDriver driver = pawn.jobs.curDriver;
             ClockRun run = GameClock.Step(() => pawn.jobs.curDriver != driver, 5000, scene.Hold);
-            return story.Check(run.Done, def.defName + " runs to its end (" + run.Ticks + " ticks)");
+            return scenario.Check(run.Done, def.defName + " runs to its end (" + run.Ticks + " ticks)");
         }
     }
 }

@@ -16,7 +16,7 @@ namespace ShiftChange.Tests
     /// clock, and names where both weapons end up.
     /// </summary>
     [TestFixture(TestType.Playing), ExecutionPriority(RunOrder.First - (int)CaseGroup.DownedWithALoan)]
-    internal class DownedWithALoan : StoryFixture
+    internal class DownedWithALoan : FeatureFixture
     {
         /// <summary>The most ticks a colonist who has just got up is given to take a weapon up.</summary>
         internal const int TakeUpTicks = 2500;
@@ -34,31 +34,31 @@ namespace ShiftChange.Tests
         {
             return Staged(ArmedOnly, ArmedOnlySays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
-                if (!Lend(story, scene, out ThingWithComps issued, out ThingWithComps own))
+                if (!Lend(scenario, scene, out ThingWithComps issued, out ThingWithComps own))
                 {
                     return;
                 }
                 Pawn pawn = scene.Colonist;
                 string name = pawn.LabelShort;
-                Hediff anesthetic = GoDown(story, scene);
-                story.Check(issued.Spawned && own.Spawned, "both weapons fall to the ground");
-                story.Check(issued.IsForbidden(Faction.OfPlayer), "the club from their hand forbidden");
-                story.Check(own.IsForbidden(Faction.OfPlayer) != scene.Map.areaManager.Home[own.Position],
+                Hediff anesthetic = GoDown(scenario, scene);
+                scenario.Check(issued.Spawned && own.Spawned, "both weapons fall to the ground");
+                scenario.Check(issued.IsForbidden(Faction.OfPlayer), "the club from their hand forbidden");
+                scenario.Check(own.IsForbidden(Faction.OfPlayer) != scene.Map.areaManager.Home[own.Position],
                             "the autopistol from their pack forbidden only outside the home area");
-                HandIsRemembered(story, pawn, issued);
-                story.Check(scene.Comp.OnShift, "the stand counts them on shift until they change back");
-                GetUp(story, scene, anesthetic);
+                HandIsRemembered(scenario, pawn, issued);
+                scenario.Check(scene.Comp.OnShift, "the stand counts them on shift until they change back");
+                GetUp(scenario, scene, anesthetic);
 
-                story.Check(SwapNow(story, scene), name + " changes back");
-                story.Check(issued.Spawned && own.Spawned, "both weapons stay where they fell");
-                story.Check(scene.OutfitStand.HeldWeapon == null && pawn.equipment.Primary == null,
+                scenario.Check(SwapNow(scenario, scene), name + " changes back");
+                scenario.Check(issued.Spawned && own.Spawned, "both weapons stay where they fell");
+                scenario.Check(scene.OutfitStand.HeldWeapon == null && pawn.equipment.Primary == null,
                             "the stand got nothing back, and " + name + "'s hand stays empty");
-                Closed(story, scene);
-                story.Check(pawn.mindState.droppedWeapon == own, "their own autopistol is remembered for them to fetch");
+                Closed(scenario, scene);
+                scenario.Check(pawn.mindState.droppedWeapon == own, "their own autopistol is remembered for them to fetch");
                 Job fetch = Fetch(pawn);
-                story.Check(fetch != null && fetch.def == JobDefOf.Equip && fetch.targetA.Thing == own,
+                scenario.Check(fetch != null && fetch.def == JobDefOf.Equip && fetch.targetA.Thing == own,
                             "and the game's own job for a dropped weapon goes for it");
             }
         }
@@ -75,36 +75,36 @@ namespace ShiftChange.Tests
         {
             return Staged(ArmedOnly, ArmedOnlySays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
                 Pawn pawn = scene.Colonist;
                 string name = pawn.LabelShort;
                 ThingWithComps issued = scene.OutfitStand.HeldWeapon;
-                if (!story.Check(issued != null && pawn.equipment.Primary == null,
+                if (!scenario.Check(issued != null && pawn.equipment.Primary == null,
                                  "the stand holds the club, and " + name + "'s hand is empty")
-                    || !story.Check(SwapNow(story, scene), name + " changes at the stand")
-                    || !story.Check(pawn.equipment.Primary == issued && scene.Comp.ownWeapon == null,
+                    || !scenario.Check(SwapNow(scenario, scene), name + " changes at the stand")
+                    || !scenario.Check(pawn.equipment.Primary == issued && scene.Comp.ownWeapon == null,
                                     "the club is in hand, with no weapon of their own recorded"))
                 {
                     return;
                 }
-                Hediff anesthetic = GoDown(story, scene);
-                if (!HandIsRemembered(story, pawn, issued))
+                Hediff anesthetic = GoDown(scenario, scene);
+                if (!HandIsRemembered(scenario, pawn, issued))
                 {
                     return;
                 }
-                GetUp(story, scene, anesthetic);
-                if (!story.Check(pawn.mindState.droppedWeapon == issued,
+                GetUp(scenario, scene, anesthetic);
+                if (!scenario.Check(pawn.mindState.droppedWeapon == issued,
                                  "the club is still remembered as they get up"))
                 {
                     return;
                 }
 
-                story.Check(SwapNow(story, scene), name + " changes back");
-                story.Check(issued.Spawned && scene.OutfitStand.HeldWeapon == null,
+                scenario.Check(SwapNow(scenario, scene), name + " changes back");
+                scenario.Check(issued.Spawned && scene.OutfitStand.HeldWeapon == null,
                             "the club stays where it fell, and the stand got nothing back");
-                Closed(story, scene);
-                story.Check(pawn.mindState.droppedWeapon == null && Fetch(pawn) == null,
+                Closed(scenario, scene);
+                scenario.Check(pawn.mindState.droppedWeapon == null && Fetch(pawn) == null,
                             "and the club is no longer remembered for " + name + " to fetch");
             }
         }
@@ -121,32 +121,32 @@ namespace ShiftChange.Tests
         {
             return Staged(ArmedInARoom, ArmedInARoomSays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
-                if (!Lend(story, scene, out ThingWithComps issued, out ThingWithComps own))
+                if (!Lend(scenario, scene, out ThingWithComps issued, out ThingWithComps own))
                 {
                     return;
                 }
                 Pawn pawn = scene.Colonist;
                 string name = pawn.LabelShort;
-                Hediff anesthetic = GoDown(story, scene);
-                if (!HandIsRemembered(story, pawn, issued))
+                Hediff anesthetic = GoDown(scenario, scene);
+                if (!HandIsRemembered(scenario, pawn, issued))
                 {
                     return;
                 }
-                GetUp(story, scene, anesthetic);
-                if (!TakesUp(story, scene, issued, "the club"))
+                GetUp(scenario, scene, anesthetic);
+                if (!TakesUp(scenario, scene, issued, "the club"))
                 {
                     return;
                 }
-                story.Check(scene.Comp.OnShift, "still on loan, with the stand counting them on shift");
+                scenario.Check(scene.Comp.OnShift, "still on loan, with the stand counting them on shift");
 
-                story.Check(SwapNow(story, scene), name + " changes back");
-                story.Check(scene.OutfitStand.HeldWeapon == issued, "the club went back to the stand");
-                story.Check(own.Spawned && pawn.equipment.Primary == null,
+                scenario.Check(SwapNow(scenario, scene), name + " changes back");
+                scenario.Check(scene.OutfitStand.HeldWeapon == issued, "the club went back to the stand");
+                scenario.Check(own.Spawned && pawn.equipment.Primary == null,
                             "their autopistol is still on the ground, and their hand empty");
-                Closed(story, scene);
-                TakesUp(story, scene, own, "their own autopistol");
+                Closed(scenario, scene);
+                TakesUp(scenario, scene, own, "their own autopistol");
             }
         }
 
@@ -163,31 +163,31 @@ namespace ShiftChange.Tests
         {
             return Staged(ArmedOnly, ArmedOnlySays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
                 scene.Comp.SetServes(CatchmentKind.Radius);
-                if (!Lend(story, scene, out ThingWithComps issued, out ThingWithComps own))
+                if (!Lend(scenario, scene, out ThingWithComps issued, out ThingWithComps own))
                 {
                     return;
                 }
                 Pawn pawn = scene.Colonist;
                 string name = pawn.LabelShort;
-                Hediff anesthetic = GoDown(story, scene);
-                if (!HandIsRemembered(story, pawn, issued))
+                Hediff anesthetic = GoDown(scenario, scene);
+                if (!HandIsRemembered(scenario, pawn, issued))
                 {
                     return;
                 }
-                GetUp(story, scene, anesthetic);
-                if (!TakesUp(story, scene, issued, "the club")
-                    | !story.Check(scene.Comp.OnShift, "still on loan, with the stand counting them on shift"))
+                GetUp(scenario, scene, anesthetic);
+                if (!TakesUp(scenario, scene, issued, "the club")
+                    | !scenario.Check(scene.Comp.OnShift, "still on loan, with the stand counting them on shift"))
                 {
                     return;
                 }
 
-                story.Check(SwapNow(story, scene), name + " changes back");
-                story.Check(scene.OutfitStand.HeldWeapon == issued, "the club went back to the stand");
-                Closed(story, scene);
-                TakesUp(story, scene, own, "their own autopistol");
+                scenario.Check(SwapNow(scenario, scene), name + " changes back");
+                scenario.Check(scene.OutfitStand.HeldWeapon == issued, "the club went back to the stand");
+                Closed(scenario, scene);
+                TakesUp(scenario, scene, own, "their own autopistol");
             }
         }
 
@@ -202,36 +202,36 @@ namespace ShiftChange.Tests
         {
             return Staged(ArmedOnly, ArmedOnlySays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
                 scene.Comp.SetServes(CatchmentKind.Radius);
                 Pawn pawn = scene.Colonist;
                 string name = pawn.LabelShort;
                 ThingWithComps issued = scene.OutfitStand.HeldWeapon;
-                if (!story.Check(issued != null, "the stand holds the club, and " + name + "'s hand is empty")
-                    || !story.Check(SwapNow(story, scene), name + " changes at the stand")
-                    || !story.Check(pawn.equipment.Primary == issued && scene.Comp.ownWeapon == null,
+                if (!scenario.Check(issued != null, "the stand holds the club, and " + name + "'s hand is empty")
+                    || !scenario.Check(SwapNow(scenario, scene), name + " changes at the stand")
+                    || !scenario.Check(pawn.equipment.Primary == issued && scene.Comp.ownWeapon == null,
                                     "the club is in hand, with no weapon of their own recorded"))
                 {
                     return;
                 }
-                Hediff anesthetic = GoDown(story, scene);
-                if (!HandIsRemembered(story, pawn, issued))
+                Hediff anesthetic = GoDown(scenario, scene);
+                if (!HandIsRemembered(scenario, pawn, issued))
                 {
                     return;
                 }
-                GetUp(story, scene, anesthetic);
-                if (!TakesUp(story, scene, issued, "the club")
-                    | !story.Check(scene.Comp.OnShift, "still on loan, with the stand counting them on shift"))
+                GetUp(scenario, scene, anesthetic);
+                if (!TakesUp(scenario, scene, issued, "the club")
+                    | !scenario.Check(scene.Comp.OnShift, "still on loan, with the stand counting them on shift"))
                 {
                     return;
                 }
 
-                story.Check(SwapNow(story, scene), name + " changes back");
-                story.Check(scene.OutfitStand.HeldWeapon == issued, "the club went back to the stand");
-                story.Check(pawn.equipment.Primary == null, "their hand is empty");
-                Closed(story, scene);
-                story.Check(pawn.mindState.droppedWeapon == null && Fetch(pawn) == null,
+                scenario.Check(SwapNow(scenario, scene), name + " changes back");
+                scenario.Check(scene.OutfitStand.HeldWeapon == issued, "the club went back to the stand");
+                scenario.Check(pawn.equipment.Primary == null, "their hand is empty");
+                Closed(scenario, scene);
+                scenario.Check(pawn.mindState.droppedWeapon == null && Fetch(pawn) == null,
                             "and nothing is left for them to fetch");
             }
         }
@@ -249,34 +249,34 @@ namespace ShiftChange.Tests
         {
             return Staged(ArmedInARoom, ArmedInARoomSays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
-                if (!Lend(story, scene, out ThingWithComps issued, out ThingWithComps own))
+                if (!Lend(scenario, scene, out ThingWithComps issued, out ThingWithComps own))
                 {
                     return;
                 }
                 Pawn pawn = scene.Colonist;
                 string name = pawn.LabelShort;
                 pawn.drafter.Drafted = true;
-                story.Check(pawn.equipment.Primary == own, "drafted, " + name + "'s autopistol is in hand");
-                Hediff anesthetic = GoDown(story, scene);
-                if (!story.Check(issued.Spawned && own.Spawned, "both weapons fall to the ground")
-                    || !HandIsRemembered(story, pawn, own, "the autopistol"))
+                scenario.Check(pawn.equipment.Primary == own, "drafted, " + name + "'s autopistol is in hand");
+                Hediff anesthetic = GoDown(scenario, scene);
+                if (!scenario.Check(issued.Spawned && own.Spawned, "both weapons fall to the ground")
+                    || !HandIsRemembered(scenario, pawn, own, "the autopistol"))
                 {
                     return;
                 }
-                GetUp(story, scene, anesthetic);
-                if (!TakesUp(story, scene, own, "their own autopistol")
-                    | !story.Check(scene.Comp.OnShift, "still on loan, with the stand counting them on shift"))
+                GetUp(scenario, scene, anesthetic);
+                if (!TakesUp(scenario, scene, own, "their own autopistol")
+                    | !scenario.Check(scene.Comp.OnShift, "still on loan, with the stand counting them on shift"))
                 {
                     return;
                 }
 
-                story.Check(SwapNow(story, scene), name + " changes back");
-                story.Check(pawn.equipment.Primary == own, "their own autopistol stays in hand");
-                story.Check(issued.Spawned && scene.OutfitStand.HeldWeapon == null,
+                scenario.Check(SwapNow(scenario, scene), name + " changes back");
+                scenario.Check(pawn.equipment.Primary == own, "their own autopistol stays in hand");
+                scenario.Check(issued.Spawned && scene.OutfitStand.HeldWeapon == null,
                             "the club stays on the ground, and the stand got nothing back");
-                Closed(story, scene);
+                Closed(scenario, scene);
             }
         }
 
@@ -291,56 +291,56 @@ namespace ShiftChange.Tests
         {
             return Staged(ArmedOnly, ArmedOnlySays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
-                if (!Lend(story, scene, out ThingWithComps issued, out ThingWithComps own))
+                if (!Lend(scenario, scene, out ThingWithComps issued, out ThingWithComps own))
                 {
                     return;
                 }
                 Pawn pawn = scene.Colonist;
-                Hediff anesthetic = GoDown(story, scene);
-                if (!story.Check(issued.Spawned && own.Spawned, "both weapons fall to the ground"))
+                Hediff anesthetic = GoDown(scenario, scene);
+                if (!scenario.Check(issued.Spawned && own.Spawned, "both weapons fall to the ground"))
                 {
                     return;
                 }
                 scene.OutfitStand.Destroy(DestroyMode.KillFinalize);
-                story.Check(scene.OutfitStand.Destroyed, "the stand burns down");
-                Closed(story, scene);
-                story.Check(issued.Spawned && own.Spawned, "both weapons stay where they fell");
+                scenario.Check(scene.OutfitStand.Destroyed, "the stand burns down");
+                Closed(scenario, scene);
+                scenario.Check(issued.Spawned && own.Spawned, "both weapons stay where they fell");
 
-                GetUp(story, scene, anesthetic);
-                TakesUp(story, scene, own, "their own autopistol");
-                story.Check(issued.Spawned, "and the club stays on the ground");
+                GetUp(scenario, scene, anesthetic);
+                TakesUp(scenario, scene, own, "their own autopistol");
+                scenario.Check(issued.Spawned, "and the club stays on the ground");
             }
         }
 
         /// <summary>Downs the colonist under anesthetic, which wears off when it is removed.</summary>
-        internal static Hediff GoDown(Story story, Scene scene)
+        internal static Hediff GoDown(Scenario scenario, Scene scene)
         {
             Pawn pawn = scene.Colonist;
             Hediff anesthetic = pawn.health.AddHediff(HediffDefOf.Anesthetic);
-            story.Check(pawn.Downed, pawn.LabelShort + " goes down under anesthetic");
+            scenario.Check(pawn.Downed, pawn.LabelShort + " goes down under anesthetic");
             return anesthetic;
         }
 
         /// <summary>Removes the anesthetic, so the colonist gets up where they fell, uncarried.</summary>
-        internal static void GetUp(Story story, Scene scene, Hediff anesthetic)
+        internal static void GetUp(Scenario scenario, Scene scene, Hediff anesthetic)
         {
             Pawn pawn = scene.Colonist;
             pawn.health.RemoveHediff(anesthetic);
-            story.Check(!pawn.Downed, pawn.LabelShort + " gets back up where they fell");
+            scenario.Check(!pawn.Downed, pawn.LabelShort + " gets back up where they fell");
         }
 
         /// <summary>
         /// Steps the clock, the think tree choosing the colonist's jobs, until a weapon is in
         /// their hand, and checks it is <paramref name="weapon"/>.
         /// </summary>
-        internal static bool TakesUp(Story story, Scene scene, ThingWithComps weapon, string what)
+        internal static bool TakesUp(Scenario scenario, Scene scene, ThingWithComps weapon, string what)
         {
             Pawn pawn = scene.Colonist;
             ClockRun run = GameClock.Step(() => pawn.equipment.Primary != null, TakeUpTicks, scene.Hold);
             ThingWithComps held = pawn.equipment.Primary;
-            return story.Check(held == weapon, held == weapon
+            return scenario.Check(held == weapon, held == weapon
                 ? pawn.LabelShort + " takes " + what + " up (" + run.Ticks + " ticks)"
                 : pawn.LabelShort + " takes " + what + " up; instead their hand holds "
                   + (held == null ? "nothing after " + run.Ticks + " ticks" : held.LabelShort)

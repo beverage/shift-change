@@ -17,7 +17,7 @@ namespace ShiftChange.Tests
     /// where both weapons end up. A borrower downed mid-loan is <see cref="DownedWithALoan"/>'s.
     /// </summary>
     [TestFixture(TestType.Playing), ExecutionPriority(RunOrder.First - (int)CaseGroup.EndingALoan)]
-    internal class EndingALoan : StoryFixture
+    internal class EndingALoan : FeatureFixture
     {
         /// <summary>
         /// A sidearm mod's switch moves the stand's club to the pack and draws the colonist's own
@@ -30,22 +30,22 @@ namespace ShiftChange.Tests
         {
             return Staged(ArmedOnly, ArmedOnlySays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
-                if (!Lend(story, scene, out ThingWithComps issued, out ThingWithComps own))
+                if (!Lend(scenario, scene, out ThingWithComps issued, out ThingWithComps own))
                 {
                     return;
                 }
                 Pawn pawn = scene.Colonist;
-                story.Check(WeaponHands.ToPack(pawn, issued), "the club goes into " + pawn.LabelShort + "'s pack");
-                story.Check(WeaponHands.FromPack(pawn, own), "and their autopistol comes out of it");
-                story.Check(PlannedWait(scene) > 0, "changing back still takes time, for the club");
+                scenario.Check(WeaponHands.ToPack(pawn, issued), "the club goes into " + pawn.LabelShort + "'s pack");
+                scenario.Check(WeaponHands.FromPack(pawn, own), "and their autopistol comes out of it");
+                scenario.Check(PlannedWait(scene) > 0, "changing back still takes time, for the club");
 
-                story.Check(SwapNow(story, scene), pawn.LabelShort + " changes back");
-                story.Check(scene.OutfitStand.HeldWeapon == issued, "the club went back to the stand from the pack");
-                story.Check(!pawn.inventory.innerContainer.Contains(issued), "and left the pack");
-                story.Check(pawn.equipment.Primary == own, "the autopistol stayed in hand");
-                Closed(story, scene);
+                scenario.Check(SwapNow(scenario, scene), pawn.LabelShort + " changes back");
+                scenario.Check(scene.OutfitStand.HeldWeapon == issued, "the club went back to the stand from the pack");
+                scenario.Check(!pawn.inventory.innerContainer.Contains(issued), "and left the pack");
+                scenario.Check(pawn.equipment.Primary == own, "the autopistol stayed in hand");
+                Closed(scenario, scene);
             }
         }
 
@@ -60,22 +60,22 @@ namespace ShiftChange.Tests
         {
             return Staged(ArmedOnly, ArmedOnlySays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
-                if (!Lend(story, scene, out ThingWithComps issued, out ThingWithComps own))
+                if (!Lend(scenario, scene, out ThingWithComps issued, out ThingWithComps own))
                 {
                     return;
                 }
                 Pawn pawn = scene.Colonist;
                 issued.Destroy();
-                story.Note("the club is destroyed in " + pawn.LabelShort + "'s hand");
-                story.Check(pawn.equipment.Primary == null, "their hand is empty");
-                story.Check(scene.Comp.OnShift, "and the stand still counts them on shift");
+                scenario.Note("the club is destroyed in " + pawn.LabelShort + "'s hand");
+                scenario.Check(pawn.equipment.Primary == null, "their hand is empty");
+                scenario.Check(scene.Comp.OnShift, "and the stand still counts them on shift");
 
-                story.Check(SwapNow(story, scene), pawn.LabelShort + " changes back");
-                story.Check(pawn.equipment.Primary == own, "their own autopistol is back in hand");
-                story.Check(scene.OutfitStand.HeldWeapon == null, "and the stand got nothing back");
-                Closed(story, scene);
+                scenario.Check(SwapNow(scenario, scene), pawn.LabelShort + " changes back");
+                scenario.Check(pawn.equipment.Primary == own, "their own autopistol is back in hand");
+                scenario.Check(scene.OutfitStand.HeldWeapon == null, "and the stand got nothing back");
+                Closed(scenario, scene);
             }
         }
 
@@ -89,22 +89,22 @@ namespace ShiftChange.Tests
         {
             return Staged(ArmedOnly, ArmedOnlySays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
-                if (!Lend(story, scene, out ThingWithComps issued, out ThingWithComps own))
+                if (!Lend(scenario, scene, out ThingWithComps issued, out ThingWithComps own))
                 {
                     return;
                 }
                 Pawn pawn = scene.Colonist;
-                story.Check(WeaponHands.ToPack(pawn, issued), "the club goes into " + pawn.LabelShort + "'s pack");
+                scenario.Check(WeaponHands.ToPack(pawn, issued), "the club goes into " + pawn.LabelShort + "'s pack");
                 ThingWithComps spare = Arm(pawn, Revolver);
-                story.Check(spare != null && pawn.equipment.Primary == spare, "and they take up a revolver");
+                scenario.Check(spare != null && pawn.equipment.Primary == spare, "and they take up a revolver");
 
-                story.Check(SwapNow(story, scene), pawn.LabelShort + " changes back");
-                story.Check(scene.OutfitStand.HeldWeapon == issued, "the club went back to the stand");
-                story.Check(pawn.equipment.Primary == spare, "the revolver stayed in hand");
-                story.Check(pawn.inventory.innerContainer.Contains(own), "and their autopistol in their pack");
-                Closed(story, scene);
+                scenario.Check(SwapNow(scenario, scene), pawn.LabelShort + " changes back");
+                scenario.Check(scene.OutfitStand.HeldWeapon == issued, "the club went back to the stand");
+                scenario.Check(pawn.equipment.Primary == spare, "the revolver stayed in hand");
+                scenario.Check(pawn.inventory.innerContainer.Contains(own), "and their autopistol in their pack");
+                Closed(scenario, scene);
             }
         }
 
@@ -118,23 +118,23 @@ namespace ShiftChange.Tests
         {
             return Staged(ArmedWithUniform, ArmedWithUniformSays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
-                if (!Lend(story, scene, out ThingWithComps issued, out ThingWithComps own))
+                if (!Lend(scenario, scene, out ThingWithComps issued, out ThingWithComps own))
                 {
                     return;
                 }
                 Pawn pawn = scene.Colonist;
                 Apparel uniform = scene.Comp.IssuedUniformForReading.FirstOrDefault();
-                story.Check(uniform != null, pawn.LabelShort + " is wearing the duster");
+                scenario.Check(uniform != null, pawn.LabelShort + " is wearing the duster");
                 own.Destroy();
-                story.Note("their autopistol is destroyed in their pack");
+                scenario.Note("their autopistol is destroyed in their pack");
 
-                story.Check(SwapNow(story, scene), pawn.LabelShort + " changes back");
-                story.Check(scene.OutfitStand.HeldWeapon == issued, "the club went back to the stand");
-                story.Check(uniform != null && uniform.ParentHolder == scene.OutfitStand, "and the duster");
-                story.Check(pawn.equipment.Primary == null, "their hand is empty");
-                Closed(story, scene);
+                scenario.Check(SwapNow(scenario, scene), pawn.LabelShort + " changes back");
+                scenario.Check(scene.OutfitStand.HeldWeapon == issued, "the club went back to the stand");
+                scenario.Check(uniform != null && uniform.ParentHolder == scene.OutfitStand, "and the duster");
+                scenario.Check(pawn.equipment.Primary == null, "their hand is empty");
+                Closed(scenario, scene);
             }
         }
 
@@ -149,21 +149,21 @@ namespace ShiftChange.Tests
         {
             return Staged(ArmedWithUniform, ArmedWithUniformSays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
-                if (!Lend(story, scene, out ThingWithComps issued, out ThingWithComps own))
+                if (!Lend(scenario, scene, out ThingWithComps issued, out ThingWithComps own))
                 {
                     return;
                 }
                 Pawn pawn = scene.Colonist;
                 Apparel uniform = scene.Comp.IssuedUniformForReading.FirstOrDefault();
                 scene.OutfitStand.Destroy(DestroyMode.KillFinalize);
-                story.Check(scene.OutfitStand.Destroyed, "the stand burns down");
-                Settled(story, scene, issued, own);
-                story.Check(uniform != null && pawn.apparel.WornApparel.Contains(uniform), "the duster stays on");
+                scenario.Check(scene.OutfitStand.Destroyed, "the stand burns down");
+                Settled(scenario, scene, issued, own);
+                scenario.Check(uniform != null && pawn.apparel.WornApparel.Contains(uniform), "the duster stays on");
                 if (uniform != null && pawn.outfits != null)
                 {
-                    story.Check(!pawn.outfits.forcedHandler.IsForced(uniform), "and is no longer forced");
+                    scenario.Check(!pawn.outfits.forcedHandler.IsForced(uniform), "and is no longer forced");
                 }
             }
         }
@@ -178,25 +178,25 @@ namespace ShiftChange.Tests
         {
             return Staged(ArmedOnly, ArmedOnlySays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
-                if (!Lend(story, scene, out ThingWithComps issued, out ThingWithComps own))
+                if (!Lend(scenario, scene, out ThingWithComps issued, out ThingWithComps own))
                 {
                     return;
                 }
                 IntVec3 cell = scene.OutfitStand.Position;
                 MinifiedThing box = scene.OutfitStand.MakeMinified();
-                if (!story.Check(box != null, "the stand is uninstalled into a box"))
+                if (!scenario.Check(box != null, "the stand is uninstalled into a box"))
                 {
                     return;
                 }
                 GenSpawn.Spawn(box, cell, scene.Map);
-                story.Check(scene.Comp.OnShift, "the loan rode into the box");
-                story.Check(scene.Colonist.equipment.Primary == issued, "with the club still in " + scene.Colonist.LabelShort + "'s hand");
+                scenario.Check(scene.Comp.OnShift, "the loan rode into the box");
+                scenario.Check(scene.Colonist.equipment.Primary == issued, "with the club still in " + scene.Colonist.LabelShort + "'s hand");
 
                 box.Destroy(DestroyMode.KillFinalize);
-                story.Check(scene.OutfitStand.Destroyed, "the box burns, the stand with it");
-                Settled(story, scene, issued, own);
+                scenario.Check(scene.OutfitStand.Destroyed, "the box burns, the stand with it");
+                Settled(scenario, scene, issued, own);
             }
         }
 
@@ -210,16 +210,16 @@ namespace ShiftChange.Tests
         {
             return Staged(ArmedOnly, ArmedOnlySays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
-                if (!Lend(story, scene, out ThingWithComps issued, out ThingWithComps own))
+                if (!Lend(scenario, scene, out ThingWithComps issued, out ThingWithComps own))
                 {
                     return;
                 }
                 PawnBanishUtility.Banish(scene.Colonist, giveThoughts: false);
-                story.Check(CompShiftStand.Departed(scene.Colonist), scene.Colonist.LabelShort + " is banished");
-                Untouched(story, scene, issued, own);
-                Closed(story, scene);
+                scenario.Check(CompShiftStand.Departed(scene.Colonist), scene.Colonist.LabelShort + " is banished");
+                Untouched(scenario, scene, issued, own);
+                Closed(scenario, scene);
             }
         }
 
@@ -235,9 +235,9 @@ namespace ShiftChange.Tests
         {
             return Staged(ArmedOnly, ArmedOnlySays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
-                if (!Lend(story, scene, out ThingWithComps issued, out ThingWithComps own))
+                if (!Lend(scenario, scene, out ThingWithComps issued, out ThingWithComps own))
                 {
                     return;
                 }
@@ -245,20 +245,20 @@ namespace ShiftChange.Tests
                 IntVec3 to = new IntVec3(scene.OutfitStand.Position.x, 0, scene.OutfitStand.Position.z + 2);
                 Rot4 rot = scene.OutfitStand.Rotation;
                 MinifiedThing box = scene.OutfitStand.MakeMinified();
-                if (!story.Check(box != null, "the stand is uninstalled into a box"))
+                if (!scenario.Check(box != null, "the stand is uninstalled into a box"))
                 {
                     return;
                 }
 
                 PawnBanishUtility.Banish(scene.Colonist, giveThoughts: false);
-                story.Check(scene.Comp.OnShift, scene.Colonist.LabelShort + " is banished, and the boxed stand still counts them on shift");
+                scenario.Check(scene.Comp.OnShift, scene.Colonist.LabelShort + " is banished, and the boxed stand still counts them on shift");
 
                 box.InnerThing = null;
                 box.Destroy();
                 GenSpawn.Spawn(scene.OutfitStand, to, map, rot);
-                story.Check(scene.OutfitStand.Spawned, "the stand is set down again two cells north");
-                Untouched(story, scene, issued, own);
-                Closed(story, scene);
+                scenario.Check(scene.OutfitStand.Spawned, "the stand is set down again two cells north");
+                Untouched(scenario, scene, issued, own);
+                Closed(scenario, scene);
             }
         }
 
@@ -272,9 +272,9 @@ namespace ShiftChange.Tests
         {
             return Staged(ArmedOnly, ArmedOnlySays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
-                if (!Lend(story, scene, out ThingWithComps issued, out ThingWithComps own))
+                if (!Lend(scenario, scene, out ThingWithComps issued, out ThingWithComps own))
                 {
                     return;
                 }
@@ -286,22 +286,22 @@ namespace ShiftChange.Tests
                     new IntVec3(at.x + 2, 0, at.z), rot).TryGetComp<CompShiftStand>();
                 MinifiedThing box = scene.OutfitStand.MakeMinified();
                 Apparel shirt = Worn(pawn, "Apparel_BasicShirt");
-                if (!story.Check(next != null && box != null && shirt != null,
+                if (!scenario.Check(next != null && box != null && shirt != null,
                                  "a second stand stands beside the first, which is uninstalled into a box"))
                 {
                     return;
                 }
                 next.NotifyDressed(pawn, new List<Apparel>(), new List<Apparel> { shirt }, null);
-                story.Note("the second stand records " + pawn.LabelShort + "'s shirt as its own, so the shift is now there");
+                scenario.Note("the second stand records " + pawn.LabelShort + "'s shirt as its own, so the shift is now there");
 
                 box.InnerThing = null;
                 box.Destroy();
                 GenSpawn.Spawn(scene.OutfitStand, at, map, rot);
-                story.Check(scene.OutfitStand.Spawned, "the first stand is set down again");
-                story.Check(pawn.equipment.Primary == own, "their own autopistol is back in hand");
-                story.Check(pawn.inventory.innerContainer.Contains(issued), "the first stand's club is in their pack");
-                story.Check(!scene.Comp.OnShift, "the first stand's stale record is gone");
-                story.Check(CompShiftStand.OnShiftStandFor(pawn) == next, "and the second stand keeps the shift");
+                scenario.Check(scene.OutfitStand.Spawned, "the first stand is set down again");
+                scenario.Check(pawn.equipment.Primary == own, "their own autopistol is back in hand");
+                scenario.Check(pawn.inventory.innerContainer.Contains(issued), "the first stand's club is in their pack");
+                scenario.Check(!scene.Comp.OnShift, "the first stand's stale record is gone");
+                scenario.Check(CompShiftStand.OnShiftStandFor(pawn) == next, "and the second stand keeps the shift");
                 next.AbandonLedger(pawn, announce: false);
             }
         }
@@ -316,18 +316,18 @@ namespace ShiftChange.Tests
         {
             return Staged(ArmedOnly, ArmedOnlySays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
-                if (!Lend(story, scene, out ThingWithComps issued, out ThingWithComps own))
+                if (!Lend(scenario, scene, out ThingWithComps issued, out ThingWithComps own))
                 {
                     return;
                 }
                 scene.Colonist.DeSpawn(DestroyMode.Vanish);
-                story.Check(scene.Colonist.MapHeld == null, scene.Colonist.LabelShort + " leaves the map");
+                scenario.Check(scene.Colonist.MapHeld == null, scene.Colonist.LabelShort + " leaves the map");
 
                 scene.OutfitStand.Destroy(DestroyMode.KillFinalize);
-                story.Note("the stand burns down");
-                Settled(story, scene, issued, own);
+                scenario.Note("the stand burns down");
+                Settled(scenario, scene, issued, own);
             }
         }
 
@@ -342,19 +342,19 @@ namespace ShiftChange.Tests
         {
             return Staged(ArmedOnSecondMap, ArmedOnSecondMapSays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
-                if (!Lend(story, scene, out ThingWithComps issued, out ThingWithComps own))
+                if (!Lend(scenario, scene, out ThingWithComps issued, out ThingWithComps own))
                 {
                     return;
                 }
                 Map origin = scene.SecondMap;
                 RemoveSecondMap(origin, keepPawns: true);
                 scene.SecondMap = null;
-                story.Check(!Find.Maps.Contains(origin), "the map is removed");
-                story.Check(!scene.Colonist.Destroyed && scene.Colonist.MapHeld == null,
+                scenario.Check(!Find.Maps.Contains(origin), "the map is removed");
+                scenario.Check(!scene.Colonist.Destroyed && scene.Colonist.MapHeld == null,
                             "and " + scene.Colonist.LabelShort + " passed to the world");
-                Settled(story, scene, issued, own);
+                Settled(scenario, scene, issued, own);
             }
         }
 
@@ -370,20 +370,20 @@ namespace ShiftChange.Tests
             return Staged(ArmedOnSecondMap, ArmedOnSecondMapSays, Body);
 
             // The scene is on a second map, so the colonist flies to the test's own map, onto its pad.
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
-                if (!Lend(story, scene, out ThingWithComps issued, out ThingWithComps own))
+                if (!Lend(scenario, scene, out ThingWithComps issued, out ThingWithComps own))
                 {
                     return;
                 }
                 Map origin = scene.SecondMap;
                 Fly(scene.Colonist, Map, new IntVec3(Pad.minX + 3, 0, Pad.minZ + 1));
-                story.Check(scene.Colonist.Map == Map, scene.Colonist.LabelShort + " flies home, leaving the stand behind");
+                scenario.Check(scene.Colonist.Map == Map, scene.Colonist.LabelShort + " flies home, leaving the stand behind");
 
                 RemoveSecondMap(origin);
                 scene.SecondMap = null;
-                story.Check(scene.OutfitStand.Discarded, "the map the stand was left on is removed, the stand with it");
-                Settled(story, scene, issued, own);
+                scenario.Check(scene.OutfitStand.Discarded, "the map the stand was left on is removed, the stand with it");
+                Settled(scenario, scene, issued, own);
             }
         }
 
@@ -398,34 +398,34 @@ namespace ShiftChange.Tests
         {
             return Staged(ArmedOnly, ArmedOnlySays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
                 JobDef returnJob = DefDatabase<JobDef>.GetNamedSilentFail("OutfitStandsPlus_JobReturnToStand");
                 if (returnJob == null)
                 {
-                    story.KnownGap(false, "Outfit Stands Plus' job to put things back leaves a loan that still closes",
+                    scenario.KnownGap(false, "Outfit Stands Plus' job to put things back leaves a loan that still closes",
                         "Outfit Stands Plus is not on this mod list; --with=khamenman.outfitstandsplus loads it");
                     return;
                 }
-                if (!Lend(story, scene, out ThingWithComps issued, out ThingWithComps own))
+                if (!Lend(scenario, scene, out ThingWithComps issued, out ThingWithComps own))
                 {
                     return;
                 }
                 Pawn pawn = scene.Colonist;
-                OrderJob(story, scene, returnJob);
-                story.Check(pawn.equipment.Primary == issued, "the stand's filter refuses the club, so it stays in hand");
-                story.Check(scene.Comp.OnShift, "with the loan still open");
+                OrderJob(scenario, scene, returnJob);
+                scenario.Check(pawn.equipment.Primary == issued, "the stand's filter refuses the club, so it stays in hand");
+                scenario.Check(scene.Comp.OnShift, "with the loan still open");
 
                 scene.OutfitStand.GetStoreSettings().filter.SetAllow(ThingCategoryDefOf.Weapons, allow: true);
-                OrderJob(story, scene, returnJob);
-                story.Check(scene.OutfitStand.HeldWeapon == issued, "with weapons allowed, the club goes back on the stand");
-                story.Check(pawn.equipment.Primary == null, "which leaves " + pawn.LabelShort + "'s hand empty");
-                story.Check(pawn.inventory.innerContainer.Contains(own), "and their autopistol in their pack");
+                OrderJob(scenario, scene, returnJob);
+                scenario.Check(scene.OutfitStand.HeldWeapon == issued, "with weapons allowed, the club goes back on the stand");
+                scenario.Check(pawn.equipment.Primary == null, "which leaves " + pawn.LabelShort + "'s hand empty");
+                scenario.Check(pawn.inventory.innerContainer.Contains(own), "and their autopistol in their pack");
 
-                story.Check(SwapNow(story, scene), pawn.LabelShort + " changes back");
-                story.Check(pawn.equipment.Primary == own, "their own autopistol is drawn");
-                story.Check(scene.OutfitStand.HeldWeapon == issued, "the club stays on the stand");
-                Closed(story, scene);
+                scenario.Check(SwapNow(scenario, scene), pawn.LabelShort + " changes back");
+                scenario.Check(pawn.equipment.Primary == own, "their own autopistol is drawn");
+                scenario.Check(scene.OutfitStand.HeldWeapon == issued, "the club stays on the stand");
+                Closed(scenario, scene);
             }
         }
     }

@@ -23,7 +23,7 @@ namespace ShiftChange.Tests
     /// </summary>
     [TestFixture(TestType.Playing), ExecutionPriority(RunOrder.First - (int)CaseGroup.VanillaWeaponsExpandedTools)]
     [LoadIfModsActive(WeaponsPackageId, SidearmsPackageId)]
-    internal class VanillaWeaponsExpandedTools : StoryFixture
+    internal class VanillaWeaponsExpandedTools : FeatureFixture
     {
         [Test]
         [TestDescription("a hammer from a stand speeds construction and goes back")]
@@ -31,9 +31,9 @@ namespace ShiftChange.Tests
         {
             return Staged(ToolStand, ToolStandSays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
-                AcceptTool(story, scene, Hammer, "ConstructFinishFrames", StatDefOf.ConstructionSpeed, FrameJob);
+                AcceptTool(scenario, scene, Hammer, "ConstructFinishFrames", StatDefOf.ConstructionSpeed, FrameJob);
             }
         }
 
@@ -48,10 +48,10 @@ namespace ShiftChange.Tests
         {
             return Staged(ToolStand, ToolStandSays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
                 StatDef stealth = StatNamed("HuntingStealth");
-                AcceptTool(story, scene, Bow, "HunterHunt", stealth, null, pawn => SidearmsPick(pawn, stealth));
+                AcceptTool(scenario, scene, Bow, "HunterHunt", stealth, null, pawn => SidearmsPick(pawn, stealth));
             }
         }
 
@@ -85,46 +85,46 @@ namespace ShiftChange.Tests
         {
             return Staged(ToolStand, ToolStandSays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
                 Pawn pawn = scene.Colonist;
                 string name = pawn.LabelShort;
                 ThingWithComps hammer = Hold(scene, Hammer);
-                if (!story.Check(hammer != null, "the stand holds a hammer"))
+                if (!scenario.Check(hammer != null, "the stand holds a hammer"))
                 {
                     return;
                 }
                 ThingWithComps rifle = ArmRemembered(scene);
                 Thing spare = MakeWeapon(Hammer);
                 GenSpawn.Spawn(spare, scene.OutfitStand.Position + new IntVec3(3, 0, 3), scene.Map);
-                story.Note("a spare hammer lies on the floor of the room");
+                scenario.Note("a spare hammer lies on the floor of the room");
                 List<string> memory = Remembered(pawn);
-                story.Check(memory.Count == 1, "Simple Sidearms remembers only " + name + "'s rifle");
-                story.Check(Retrieve(pawn) == null, "and would fetch nothing yet");
+                scenario.Check(memory.Count == 1, "Simple Sidearms remembers only " + name + "'s rifle");
+                scenario.Check(Retrieve(pawn) == null, "and would fetch nothing yet");
 
-                if (!story.Check(SwapNow(story, scene), name + " changes at the stand"))
+                if (!scenario.Check(SwapNow(scenario, scene), name + " changes at the stand"))
                 {
                     return;
                 }
-                story.Check(pawn.equipment.Primary == hammer, "the hammer is in hand");
-                story.Check(Remembered(pawn).SequenceEqual(memory), "the memory is the same");
-                story.Check(Retrieve(pawn) == null, "and nothing would be fetched");
+                scenario.Check(pawn.equipment.Primary == hammer, "the hammer is in hand");
+                scenario.Check(Remembered(pawn).SequenceEqual(memory), "the memory is the same");
+                scenario.Check(Retrieve(pawn) == null, "and nothing would be fetched");
 
                 QuickSwitch(pawn);
-                story.Check(pawn.inventory.innerContainer.Contains(hammer), "Simple Sidearms' quick switch packs the hammer");
-                story.Check(pawn.equipment.Primary == rifle, "and draws the rifle");
-                story.Check(Remembered(pawn).SequenceEqual(memory), "the memory is the same");
-                story.Check(Retrieve(pawn) == null, "and nothing would be fetched");
+                scenario.Check(pawn.inventory.innerContainer.Contains(hammer), "Simple Sidearms' quick switch packs the hammer");
+                scenario.Check(pawn.equipment.Primary == rifle, "and draws the rifle");
+                scenario.Check(Remembered(pawn).SequenceEqual(memory), "the memory is the same");
+                scenario.Check(Retrieve(pawn) == null, "and nothing would be fetched");
 
-                story.Check(SwapNow(story, scene), name + " changes back");
-                story.Check(scene.OutfitStand.HeldWeapon == hammer, "the hammer is back on the stand");
-                story.Check(Remembered(pawn).SequenceEqual(memory), "the memory is the same");
-                story.Check(Retrieve(pawn) == null, "and nothing would be fetched");
+                scenario.Check(SwapNow(scenario, scene), name + " changes back");
+                scenario.Check(scene.OutfitStand.HeldWeapon == hammer, "the hammer is back on the stand");
+                scenario.Check(Remembered(pawn).SequenceEqual(memory), "the memory is the same");
+                scenario.Check(Retrieve(pawn) == null, "and nothing would be fetched");
 
                 object comp = Memory(pawn);
                 AccessTools.Method(comp.GetType(), "InformOfAddedSidearm").Invoke(comp, new object[] { spare });
                 Job fetch = Retrieve(pawn);
-                story.Check(fetch != null && fetch.targetA.Thing == spare,
+                scenario.Check(fetch != null && fetch.targetA.Thing == spare,
                             "a hammer Simple Sidearms did remember would be fetched");
             }
         }
@@ -139,36 +139,36 @@ namespace ShiftChange.Tests
         {
             return Staged(ToolStand, ToolStandSays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
                 Pawn pawn = scene.Colonist;
                 string name = pawn.LabelShort;
                 ThingWithComps hammer = Hold(scene, Hammer);
                 WorkGiverDef giver = Giver("ConstructFinishFrames");
-                if (!story.Check(hammer != null && giver != null, "the stand holds a hammer and serves construction"))
+                if (!scenario.Check(hammer != null && giver != null, "the stand holds a hammer and serves construction"))
                 {
                     return;
                 }
                 ThingWithComps rifle = ArmRemembered(scene);
                 scene.Comp.ToggleWork(WorkTypeDefOf.Construction);
 
-                if (!story.Check(SwapNow(story, scene), name + " changes at the stand"))
+                if (!scenario.Check(SwapNow(scenario, scene), name + " changes at the stand"))
                 {
                     return;
                 }
                 QuickSwitch(pawn);
-                story.Check(pawn.equipment.Primary == rifle, "idle, Simple Sidearms draws " + name + "'s rifle");
-                story.Check(pawn.inventory.innerContainer.Contains(hammer), "and packs the hammer");
-                if (StartWork(story, scene, FrameJob(scene), giver))
+                scenario.Check(pawn.equipment.Primary == rifle, "idle, Simple Sidearms draws " + name + "'s rifle");
+                scenario.Check(pawn.inventory.innerContainer.Contains(hammer), "and packs the hammer");
+                if (StartWork(scenario, scene, FrameJob(scene), giver))
                 {
-                    story.Check(pawn.equipment.Primary == hammer, "the hammer is drawn for the work");
+                    scenario.Check(pawn.equipment.Primary == hammer, "the hammer is drawn for the work");
                 }
                 EndWork(pawn);
 
-                story.Check(SwapNow(story, scene), name + " changes back");
-                story.Check(pawn.equipment.Primary == rifle, "the rifle is back in hand");
-                story.Check(scene.OutfitStand.HeldWeapon == hammer, "and the hammer on the stand");
-                Closed(story, scene);
+                scenario.Check(SwapNow(scenario, scene), name + " changes back");
+                scenario.Check(pawn.equipment.Primary == rifle, "the rifle is back in hand");
+                scenario.Check(scene.OutfitStand.HeldWeapon == hammer, "and the hammer on the stand");
+                Closed(scenario, scene);
             }
         }
 
@@ -183,13 +183,13 @@ namespace ShiftChange.Tests
         {
             return Staged(ToolStand, ToolStandSays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
                 Pawn pawn = scene.Colonist;
                 string name = pawn.LabelShort;
                 ThingWithComps hammer = Hold(scene, Hammer);
                 WorkGiverDef giver = Giver("ConstructFinishFrames");
-                if (!story.Check(hammer != null && giver != null, "the stand holds a hammer and serves construction"))
+                if (!scenario.Check(hammer != null && giver != null, "the stand holds a hammer and serves construction"))
                 {
                     return;
                 }
@@ -197,25 +197,25 @@ namespace ShiftChange.Tests
                 scene.Comp.ToggleWork(WorkTypeDefOf.Construction);
                 List<string> memory = Remembered(pawn);
 
-                if (!story.Check(SwapNow(story, scene), name + " changes at the stand"))
+                if (!scenario.Check(SwapNow(scenario, scene), name + " changes at the stand"))
                 {
                     return;
                 }
-                StartWork(story, scene, FrameJob(scene), giver);
+                StartWork(scenario, scene, FrameJob(scene), giver);
                 EndWork(pawn);
                 pawn.drafter.Drafted = true;
-                story.Check(pawn.equipment.Primary == rifle, "drafted, " + name + "'s rifle is in hand");
-                story.Check(Remembered(pawn).SequenceEqual(memory), "and Simple Sidearms' memory is the same");
+                scenario.Check(pawn.equipment.Primary == rifle, "drafted, " + name + "'s rifle is in hand");
+                scenario.Check(Remembered(pawn).SequenceEqual(memory), "and Simple Sidearms' memory is the same");
                 pawn.drafter.Drafted = false;
-                story.Check(pawn.equipment.Primary == hammer, "undrafted, the hammer is back");
-                story.Check(Remembered(pawn).SequenceEqual(memory), "and the memory is the same");
+                scenario.Check(pawn.equipment.Primary == hammer, "undrafted, the hammer is back");
+                scenario.Check(Remembered(pawn).SequenceEqual(memory), "and the memory is the same");
                 QuickSwitch(pawn);
-                story.Check(pawn.equipment.Primary == rifle, "an idle switch draws the rifle");
+                scenario.Check(pawn.equipment.Primary == rifle, "an idle switch draws the rifle");
 
-                story.Check(SwapNow(story, scene), name + " changes back");
-                story.Check(pawn.equipment.Primary == rifle, "the rifle is in hand");
-                story.Check(scene.OutfitStand.HeldWeapon == hammer, "and the hammer on the stand");
-                Closed(story, scene);
+                scenario.Check(SwapNow(scenario, scene), name + " changes back");
+                scenario.Check(pawn.equipment.Primary == rifle, "the rifle is in hand");
+                scenario.Check(scene.OutfitStand.HeldWeapon == hammer, "and the hammer on the stand");
+                Closed(scenario, scene);
             }
         }
 
@@ -232,12 +232,12 @@ namespace ShiftChange.Tests
         {
             return Staged(ToolStand, ToolStandSays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
                 Pawn pawn = scene.Colonist;
                 string name = pawn.LabelShort;
                 Type propsType = GenTypes.GetTypeInAnyAssembly(WeaponHediffsClass);
-                if (!story.Check(propsType != null, "Vanilla Expanded Framework's weapon hediff comp resolves"))
+                if (!scenario.Check(propsType != null, "Vanilla Expanded Framework's weapon hediff comp resolves"))
                 {
                     return;
                 }
@@ -245,7 +245,7 @@ namespace ShiftChange.Tests
                 CompProperties props = (CompProperties)Activator.CreateInstance(propsType);
                 Traverse.Create(props).Field("hediffs").SetValue(new List<HediffDef> { hediff });
                 ThingWithComps hammer = Hold(scene, Hammer);
-                if (!story.Check(hammer != null && GiveComp(hammer, props),
+                if (!scenario.Check(hammer != null && GiveComp(hammer, props),
                                  "the stand holds a hammer that gives a hangover in hand"))
                 {
                     return;
@@ -254,25 +254,25 @@ namespace ShiftChange.Tests
                 scene.Comp.ToggleWork(WorkTypeDefOf.Construction);
                 HediffSet hediffs = pawn.health.hediffSet;
 
-                story.Check(!hediffs.HasHediff(hediff), name + " has no hangover before the loan");
-                if (!story.Check(SwapNow(story, scene), name + " changes at the stand"))
+                scenario.Check(!hediffs.HasHediff(hediff), name + " has no hangover before the loan");
+                if (!scenario.Check(SwapNow(scenario, scene), name + " changes at the stand"))
                 {
                     return;
                 }
-                story.Check(pawn.equipment.Primary == hammer, "the hammer is in hand");
-                story.Check(hediffs.HasHediff(hediff), "and gives its hangover");
+                scenario.Check(pawn.equipment.Primary == hammer, "the hammer is in hand");
+                scenario.Check(hediffs.HasHediff(hediff), "and gives its hangover");
                 pawn.drafter.Drafted = true;
-                story.Check(pawn.inventory.innerContainer.Contains(hammer), "drafted, the hammer is packed");
-                story.Check(!hediffs.HasHediff(hediff), "and the hangover is gone");
+                scenario.Check(pawn.inventory.innerContainer.Contains(hammer), "drafted, the hammer is packed");
+                scenario.Check(!hediffs.HasHediff(hediff), "and the hangover is gone");
                 pawn.drafter.Drafted = false;
-                story.Check(pawn.equipment.Primary == hammer, "undrafted, the hammer is back in hand");
-                story.Check(hediffs.HasHediff(hediff), "and so is the hangover");
+                scenario.Check(pawn.equipment.Primary == hammer, "undrafted, the hammer is back in hand");
+                scenario.Check(hediffs.HasHediff(hediff), "and so is the hangover");
 
-                story.Check(SwapNow(story, scene), name + " changes back");
-                story.Check(scene.OutfitStand.HeldWeapon == hammer, "the hammer is back on the stand");
-                story.Check(!hediffs.HasHediff(hediff), "and the hangover is gone");
-                story.Check(pawn.equipment.Primary == rifle, "the rifle is in hand");
-                Closed(story, scene);
+                scenario.Check(SwapNow(scenario, scene), name + " changes back");
+                scenario.Check(scene.OutfitStand.HeldWeapon == hammer, "the hammer is back on the stand");
+                scenario.Check(!hediffs.HasHediff(hediff), "and the hangover is gone");
+                scenario.Check(pawn.equipment.Primary == rifle, "the rifle is in hand");
+                Closed(scenario, scene);
             }
         }
     }

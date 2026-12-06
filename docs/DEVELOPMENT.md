@@ -48,8 +48,13 @@ dlls, leaves them in place and runs the tests; with a .NET 10 SDK, by hand:
 
 ```bash
 dotnet build Source/ShiftChange/ShiftChange.csproj -c Release
-dotnet build Source/ShiftChange.Tests/ShiftChange.Tests.csproj -c Release -p:DevToolsDll=<path>/DevTools.dll
+dotnet build Source/ShiftChange.Tests/ShiftChange.Tests.csproj -c Release
 ```
+
+The tests' project finds DevTools in the game's `Mods/` folder, as
+`run-harness.sh` does; for one anywhere else, pass
+`-p:DevToolsDll=<path>/DevTools.dll`. An editor loads the project either way,
+since its design-time builds skip the reference checks.
 
 Dev-only code in the mod's project is guarded **whole-file, never inline**, by
 `SCENES` or `DEBUG`, so a Debug build and the build that ships differ in which
@@ -97,27 +102,35 @@ Two things have to line up:
 
 2. The build references assemblies that actually contain IL.
 
-| References | Source | `F12` shows |
+| Project | References | `F12` shows |
 |---|---|---|
-| `Assembly-CSharp.dll` from a local install | game folder | real decompiled bodies |
-| `Krafs.Rimworld.Ref` | NuGet | signatures only, empty stubs |
+| `ShiftChange`, with RimWorld 1.6 installed | `Assembly-CSharp.dll` from the game's `Managed` folder | real decompiled bodies |
+| `ShiftChange`, otherwise | `Krafs.Rimworld.Ref` 1.6, from NuGet | signatures only, empty stubs |
+| `ShiftChange.Tests`, with RimWorld 1.7 installed | the game's own assemblies, from `GameDir` | real decompiled 1.7 bodies |
 
-The project picks between them on **install presence, not build configuration**:
-if a RimWorld install is found, every configuration uses the real DLLs; if not,
-it falls back to Krafs.
+The mod's project targets .NET Framework 4.7.2 and looks for 1.6's `Managed`
+folder. RimWorld 1.7 has none: its assemblies sit elsewhere and are built for
+.NET 10, which a .NET Framework project cannot reference. So on a 1.7 install
+the mod's project builds against Krafs, and `F12` from the mod's code lands on
+1.6 signatures. To read 1.7's code, go to definition from a file under
+`Source/ShiftChange.Tests`.
+
+The mod's project picks its references on **install presence, not build
+configuration**: if a 1.6 install is found, every configuration uses its DLLs;
+if not, it falls back to Krafs.
 
 Overrides:
 
 | Goal | Flag |
 |---|---|
-| Non-standard install location | `RimWorldManaged=/path/to/Managed` (env var or `-p:`) |
+| Non-standard 1.6 install location | `RimWorldManaged=/path/to/Managed` (env var or `-p:`) |
 | Reproduce the CI build exactly | `-p:DisableLocalGameRefs=true` |
 
 CI has no game install, so it always compiles against Krafs, and the release job
-rebuilds before packaging — so the GitHub release zip is always the Krafs build.
-The Workshop dll is not: `publish-workshop.sh` stages a local Release build,
-which carries whichever references the machine resolved — the real DLLs wherever
-an install is present. Same public surface either way.
+rebuilds before packaging, so the GitHub release zip is always the Krafs build.
+The Workshop dll may not be: `publish-workshop.sh` stages a local Release build,
+which carries whichever references the machine resolved, the real DLLs only
+where a 1.6 install is found. Same public surface either way.
 
 ## Hot reload
 
@@ -204,7 +217,7 @@ Behaviour is verified in game, on a clean Release restart. Two tools help.
 can be watched end to end.
 
 **The lifecycle harness** covers what the demo stage cannot: DevTools tests, each
-told as a story, that drive the engine's own entry points and check where the
+written as a BDD scenario, that drive the engine's own entry points and check where the
 ledger landed.
 What it covers, what it deliberately does not, the rules it follows and the four
 engine traps it had to pay for are all in [TESTING.md](TESTING.md).
@@ -275,10 +288,10 @@ list is precisely the environment in which a conflict cannot appear.
 
 ### Watching a case
 
-The tests run only under DevTools. A test's story in `Test.log` prints every
+The tests run only under DevTools. A test's scenario in `Test.log` prints every
 check it made, pass or fail, and the pad's position; DevTools' test explorer, in
 dev mode, lists each test with its sentence as the tooltip, and a failed test's
-story so far under its row.
+steps so far under its row.
 
 The debug menu keeps the scene builders, on a Debug or Media build.
 **Search only filters the level you are looking at.** `DebugTabMenu.VisibleActions`
@@ -302,7 +315,7 @@ your list once and restores it verbatim.
 
 ## CI
 
-`.github/workflows/ci.yml`, in three jobs: `checks`, `tests` and `release`.
+`.github/workflows/ci.yml`, in four jobs: `checks`, `changes`, `tests` and `release`.
 
 `checks` runs on every push and every pull request, with no secrets. Most of
 its checks exist because the codebase broke that way once; the rest block a
@@ -319,24 +332,33 @@ failure that would land silently.
 | Media build | the filming config rotting between shoots, discovered on a shoot |
 | Release build | compile errors against Krafs |
 
-`tests` runs on every push to a branch here: the Release build, then the tests
+`tests` runs on every push to a branch here and on a `v*` tag: the Release build, then the tests
 against it and a dll of the DevTools the test machine carries, then every test
 under DevTools in RimWorld 1.7 on a Fly machine with Harmony, Core, DevTools and
-this mod (and the machine's own shim for running without a window), once with
-every DLC and once with Odyssey alone. Each run passes on DevTools' exit code
-together with the `Result: Passed` line it writes last in `Test.log`; its
-summary lists the failed and skipped tests and the totals. The Odyssey run skips
-two tests more than the other: the recolor case, which needs Ideology, and the
-jealous persona weapon case, which needs Royalty active. A push of
-only Markdown, `docs/` or `media/` starts no machine. The job needs the lab's
-secrets, so it never runs on a pull request: a fork's change is tested once its
-branch is pushed here.
+this mod (and the machine's own shim for running without a window), in three
+legs: every DLC; Odyssey alone; and every DLC with the five mods the known gaps
+wait for, Rimatomics, Complex Jobs, Common Sense, Pick Up And Haul and Outfit
+Stands Plus, which the machine downloads from the Workshop for the run and
+loads after Harmony, ahead of this mod. Each run passes on DevTools' exit code
+together with the `Result: Passed` line it writes last in `Test.log`. Its
+summary, from flybridge's `summary` command, gives the game's exit code,
+DevTools' verdict, and the failed and skipped tests and totals from
+`Test.log`, then DevTools' report of the run, `test-report.md`, which
+`Configs/UnitTestConfig.xml` asks for: each fixture's counts, and each failure
+with its message. DevTools writes the report as the run ends, so a run cut
+short has none or only part of one, and the summary then leaves it out and
+says why. The Odyssey run skips two tests more than the first: the recolor
+case, which needs Ideology, and the jealous persona weapon case, which needs Royalty. The mods run may skip none: there a skip means a
+mod did not load, and fails the leg. It takes each mod's current Workshop
+version, so an update of theirs can fail it with no change here. A push of
+only Markdown, `docs/` or `media/` starts no machine (`changes`). The job needs the lab's secrets, so it never runs on a pull
+request: a fork's change is tested once its branch is pushed here.
 
 That is the minimal list only. `--full` on this machine, against a real mod
 list, is still what a release is signed off on.
 
 Tagging a commit `v*` additionally packages the mod folder and publishes a
-GitHub release.
+GitHub release, once `checks` and all three test legs have passed on it.
 
 ## Workshop upload
 
@@ -539,14 +561,14 @@ Each file here is guarded whole, by `SCENES`, `DEBUG` or `SCENES || HARNESS`, an
 The tests' project (`ShiftChange.Tests.csproj`): .NET 10, for 1.7, built against
 the Release dll and DevTools into `Tests/Assemblies/`, and loaded only with
 DevTools. Its namespace is `ShiftChange.Tests`. It ships, in `Tests/`, as the
-committed `Tests/Assemblies/ShiftChange.Tests.dll`. Its folders: `Stories/`, the
-tests, one fixture to a file; `Framework/`, what they run on; `Kits/`, what they
+committed `Tests/Assemblies/ShiftChange.Tests.dll`. Its folders: `Features/`, the
+tests, one feature (a fixture) to a file; `Framework/`, what they run on; `Kits/`, what they
 set up with; and `Checks/`, the suite's checks of itself.
 
 | File | Role |
 |---|---|
-| `Framework/StoryFixture.cs` | The base of every story fixture: the frames a test runs in (`Staged`, `OnThePad`, `Unstaged`), which find the pad once per map out of the camera's sight (`ReadyPad`), open its story with its sentence, run its body (`Wrap`), always tear down and put Keep colonists decent back; `Swap`, one change with the game's clock stepped until its driver ends, a frame passing every 250 ticks, and `SwapNow`, one within the frame; and checks and set-up many tests share (`NotSentStraightBack`, `AnotherColonist`). |
-| `Framework/Story.cs` | A test's checks as lines in the game's words; the first failure fails the test with the lines so far, its own marked. |
+| `Framework/FeatureFixture.cs` | The base of every feature: the frames a scenario runs in (`Staged`, `OnThePad`, `Unstaged`), which find the pad once per map out of the camera's sight (`ReadyPad`), open its scenario with its sentence, run its body (`Wrap`), always tear down and put Keep colonists decent back; `Swap`, one change with the game's clock stepped until its driver ends, a frame passing every 250 ticks, and `SwapNow`, one within the frame; and checks and set-up many tests share (`NotSentStraightBack`, `AnotherColonist`). |
+| `Framework/Scenario.cs` | A test's checks and notes as steps in the game's words; the first failure fails the test with the steps so far, its own marked. |
 | `Framework/GameClock.cs` | Steps the game's whole clock for a test, a frame at a time (`Run`) or within the caller's frame (`Step`, which `RunSwap` and a bill's own steps use), with the storyteller and random mental breaks off, and puts them back. Autosave is held by DevTools for the whole run. |
 | `Framework/ShiftChangeFixture.cs` | The base of every fixture: the lines other mods log by themselves that every fixture allows. |
 | `Framework/CaseGroup.cs` | `CaseGroup`, the order the fixtures that play the game run in, and `RunOrder`, their priorities. |
@@ -561,31 +583,31 @@ set up with; and `Checks/`, the suite's checks of itself.
 | `Kits/ToolKit.cs` | Tool loans for the fixtures that need other mods: a stand holding the tool, the work that sends a colonist to it and its working step, the stats a tool raises, and Simple Sidearms' memory and switches, reached by reflection. |
 | `Checks/TestOrder.cs` | Checks that DevTools runs every fixture's tests once, in declaration order, at priorities of their own. |
 | `Checks/LoadNote.cs` | Checks how the save/load tests note a load that aborted: which log entries count as the load's own, and that the note applies only to the game that load made. |
-| `Stories/TheTestColony.cs` | What every test takes for granted about the colony it runs in: a colonist who needs no doctor, and open ground past the pad. Runs first. |
-| `Stories/ChangingAtAStand.cs` | The swap on the game's clock: the forced-flag round trip, a stand that displaces nothing, the whole outfit, and a colonist who walks to the stand. |
-| `Stories/KeepingThemDecent.cs` | Keep colonists decent on the game's clock: the belt stand, the trousers pair for a man and a woman, the nudist, and the shipped default. |
-| `Stories/WhatSendsThemToChange.cs` | Which jobs send a colonist to change, and the settings that decide it: recreation, going to bed and getting up, bed rest, fishing, medical emergencies, new stands, deposit only, the promises, and the job classifier as a table. |
-| `Stories/WhoUsesAStand.cs` | Owners, groups and the owner window, Allow removing items and Change back, and another mod's owner list and stand button. |
-| `Stories/ServingARoomOrARing.cs` | A stand serving its room or a radius: what the ring covers, whom it dresses, a stand in the open, Change back beside a stand, and the words for each. |
-| `Stories/ServingAnArea.cs` | A stand serving an allowed area: what it covers, whom it dresses, a deleted area, a gravship landing, the Serves menu and words, the serves-nothing alert, and a stand the colonist's own area leaves out. |
-| `Stories/KeepingTheirVacsuitOn.cs` | On a vacuum map: air in a room, and when a colonist in a vacsuit keeps it on. |
-| `Stories/LosingAStandOrAColonist.cs` | A stand torn down, reinstalled (mid-shift too) or lost with its map, a colonist dead, kidnapped, banished or left behind, and repeated errors. |
-| `Stories/FlyingTheGravship.cs` | A gravship flight with the stand and the colonist on shift at it, together or apart. |
-| `Stories/HeadingIntoVacuum.cs` | Work, orders and emergencies through vacuum: changing back first, a vacsuit stand, a colonist cut off, the retry wait, an urgent patient, a stand on another map. |
-| `Stories/MealsDangerAndDuties.cs` | A meal break, sleepwear at breakfast, a hostile on the map and a duty. |
-| `Stories/AfterChangingBack.cs` | A freed stand calling the next colonist over, and the hold Change back keeps on a stand, its work and its room. |
-| `Stories/StayingInUniform.cs` | Work that keeps the uniform on away from the stand, in a radius, at bed and play, for the job they dressed for, on a delivery and as an urgent patient, and what changes them back. |
-| `Stories/StoringWhatTheyMade.cs` | Carrying what a bill made to a stockpile: when the trip keeps a crafter in uniform. |
-| `Stories/RidingAlong.cs` | Errands that ride along with the stand's work: feeding a patient, a meal run, hauls ahead of a bill, Common Sense and Pick Up And Haul. |
-| `Stories/LendingAWeapon.cs` | A stand lending its weapon: the colonist's own in the pack, the weapon rows and stocking, and every check that keeps a weapon on the stand. |
-| `Stories/EndingALoan.cs` | Every way a loan ends: the trip back from each state, a stand burnt or boxed, a borrower banished or on no map, a map removed, and Outfit Stands Plus' job to put things back. |
-| `Stories/DraftingWithALoan.cs` | Drafting and undrafting a borrower: the trade between the stand's weapon and their own, and what holds it still. |
-| `Stories/DownedWithALoan.cs` | A borrower downed and back on their feet: what each weapon does, the fetch of both, and a trip back before or after it. |
-| `Stories/VanillaWeaponsExpandedTools.cs` | Only with Vanilla Weapons Expanded and Simple Sidearms loaded: the hammer and compound bow on a round trip, Simple Sidearms' memory and switches across a loan, and a weapon's hediff. |
-| `Stories/MedievalOverhaulTools.cs` | Only with Medieval Overhaul loaded: its pickaxe stocked by a hauler and on a round trip. |
-| `Stories/SavingAndLoading.cs` | Saving and loading a stand in use, older saves, another mod's owner list, an allowed area and a weapon loan. Runs last, on a world of its own. Deletes the saves it wrote once all five have run, except those a failed test used (`RemoveSaves`). |
-| `Stories/ButtonsAndOrders.cs` | The stand's switch and buttons, spares of parked clothes, and a recolor order on shift. |
-| `Stories/ReadingJobsAndRooms.cs` | What counts as recreation and sleep, the tables of rooms, jobs and buildings, the Work types window's sizing, and the room a job at a wall belongs to. |
+| `Features/TheTestColony.cs` | What every test takes for granted about the colony it runs in: a colonist who needs no doctor, and open ground past the pad. Runs first. |
+| `Features/ChangingAtAStand.cs` | The swap on the game's clock: the forced-flag round trip, a stand that displaces nothing, the whole outfit, and a colonist who walks to the stand. |
+| `Features/KeepingThemDecent.cs` | Keep colonists decent on the game's clock: the belt stand, the trousers pair for a man and a woman, the nudist, and the shipped default. |
+| `Features/WhatSendsThemToChange.cs` | Which jobs send a colonist to change, and the settings that decide it: recreation, going to bed and getting up, bed rest, fishing, medical emergencies, new stands, deposit only, the promises, and the job classifier as a table. |
+| `Features/WhoUsesAStand.cs` | Owners, groups and the owner window, Allow removing items and Change back, and another mod's owner list and stand button. |
+| `Features/ServingARoomOrARing.cs` | A stand serving its room or a radius: what the ring covers, whom it dresses, a stand in the open, Change back beside a stand, and the words for each. |
+| `Features/ServingAnArea.cs` | A stand serving an allowed area: what it covers, whom it dresses, a deleted area, a gravship landing, the Serves menu and words, the serves-nothing alert, and a stand the colonist's own area leaves out. |
+| `Features/KeepingTheirVacsuitOn.cs` | On a vacuum map: air in a room, and when a colonist in a vacsuit keeps it on. |
+| `Features/LosingAStandOrAColonist.cs` | A stand torn down, reinstalled (mid-shift too) or lost with its map, a colonist dead, kidnapped, banished or left behind, and repeated errors. |
+| `Features/FlyingTheGravship.cs` | A gravship flight with the stand and the colonist on shift at it, together or apart. |
+| `Features/HeadingIntoVacuum.cs` | Work, orders and emergencies through vacuum: changing back first, a vacsuit stand, a colonist cut off, the retry wait, an urgent patient, a stand on another map. |
+| `Features/MealsDangerAndDuties.cs` | A meal break, sleepwear at breakfast, a hostile on the map and a duty. |
+| `Features/AfterChangingBack.cs` | A freed stand calling the next colonist over, and the hold Change back keeps on a stand, its work and its room. |
+| `Features/StayingInUniform.cs` | Work that keeps the uniform on away from the stand, in a radius, at bed and play, for the job they dressed for, on a delivery and as an urgent patient, and what changes them back. |
+| `Features/StoringWhatTheyMade.cs` | Carrying what a bill made to a stockpile: when the trip keeps a crafter in uniform. |
+| `Features/RidingAlong.cs` | Errands that ride along with the stand's work: feeding a patient, a meal run, hauls ahead of a bill, Common Sense and Pick Up And Haul. |
+| `Features/LendingAWeapon.cs` | A stand lending its weapon: the colonist's own in the pack, the weapon rows and stocking, and every check that keeps a weapon on the stand. |
+| `Features/EndingALoan.cs` | Every way a loan ends: the trip back from each state, a stand burnt or boxed, a borrower banished or on no map, a map removed, and Outfit Stands Plus' job to put things back. |
+| `Features/DraftingWithALoan.cs` | Drafting and undrafting a borrower: the trade between the stand's weapon and their own, and what holds it still. |
+| `Features/DownedWithALoan.cs` | A borrower downed and back on their feet: what each weapon does, the fetch of both, and a trip back before or after it. |
+| `Features/VanillaWeaponsExpandedTools.cs` | Only with Vanilla Weapons Expanded and Simple Sidearms loaded: the hammer and compound bow on a round trip, Simple Sidearms' memory and switches across a loan, and a weapon's hediff. |
+| `Features/MedievalOverhaulTools.cs` | Only with Medieval Overhaul loaded: its pickaxe stocked by a hauler and on a round trip. |
+| `Features/SavingAndLoading.cs` | Saving and loading a stand in use, older saves, another mod's owner list, an allowed area and a weapon loan. Runs last, on a world of its own. Deletes the saves it wrote once all five have run, except those a failed test used (`RemoveSaves`). |
+| `Features/ButtonsAndOrders.cs` | The stand's switch and buttons, spares of parked clothes, and a recolor order on shift. |
+| `Features/ReadingJobsAndRooms.cs` | What counts as recreation and sleep, the tables of rooms, jobs and buildings, the Work types window's sizing, and the room a job at a wall belongs to. |
 
 ### Content
 

@@ -17,9 +17,11 @@
        Builds with a .NET 10 SDK, after the mod:
 
          dotnet build Source/ShiftChange/ShiftChange.csproj -c Release
-         dotnet build Source/ShiftChange.Tests/ShiftChange.Tests.csproj -c Release -p:DevToolsDll=<path>/DevTools.dll
+         dotnet build Source/ShiftChange.Tests/ShiftChange.Tests.csproj -c Release
 
-       devtools/run-harness.sh does both and runs the tests in a game.
+       DevTools is found in the game's Mods folder; for a build anywhere else,
+       pass -p:DevToolsDll=<path>/DevTools.dll. devtools/run-harness.sh does
+       both builds and runs the tests in a game.
 
        Game references, two modes, as in ../ShiftChange. A machine with
        RimWorld 1.7 installed compiles against the game's own assemblies, from
@@ -55,6 +57,13 @@
     <LocalGameRefs Condition="'$(GameDir)' != '' AND '$(DisableLocalGameRefs)' != 'true'">true</LocalGameRefs>
   </PropertyGroup>
 
+  <!-- DevTools from the game's local Mods folder, where run-harness.sh finds it:
+       in the game folder on Windows and Linux, beside RimWorld.app on a Mac. -->
+  <PropertyGroup Condition="'$(DevToolsDll)' == '' AND '$(GameDir)' != ''">
+    <DevToolsDll Condition="Exists('$(GameDir)Mods/DevTools/1.7/Assemblies/DevTools.dll')">$(GameDir)Mods/DevTools/1.7/Assemblies/DevTools.dll</DevToolsDll>
+    <DevToolsDll Condition="'$(DevToolsDll)' == '' AND Exists('$(GameDir)../../../Mods/DevTools/1.7/Assemblies/DevTools.dll')">$(GameDir)../../../Mods/DevTools/1.7/Assemblies/DevTools.dll</DevToolsDll>
+  </PropertyGroup>
+
   <!-- The mod's dll the tests compile against, and the folder the test dll
        is copied to. run-harness.sh points both into dist/build/, so neither
        build writes a file a game may have loaded; it then swaps each dll in
@@ -64,9 +73,11 @@
     <TestsDir Condition="'$(TestsDir)' == ''">$(MSBuildThisFileDirectory)../../Tests/Assemblies/</TestsDir>
   </PropertyGroup>
 
-  <Target Name="CheckReferences" BeforeTargets="ResolveAssemblyReferences">
+  <!-- Skipped in an editor's design-time builds, where an error leaves the
+       project unloaded and a missing reference costs only its own red lines. -->
+  <Target Name="CheckReferences" BeforeTargets="ResolveAssemblyReferences" Condition="'$(DesignTimeBuild)' != 'true'">
     <Error Condition="'$(LocalGameRefs)' == 'true' AND !Exists('$(GameDir)Assembly-CSharp.dll')" Text="No Assembly-CSharp.dll in GameDir ($(GameDir)); pass -p:GameDir=&lt;folder holding Assembly-CSharp.dll&gt;/" />
-    <Error Condition="'$(DevToolsDll)' == '' OR !Exists('$(DevToolsDll)')" Text="Pass -p:DevToolsDll=&lt;path to DevTools.dll&gt;" />
+    <Error Condition="'$(DevToolsDll)' == '' OR !Exists('$(DevToolsDll)')" Text="No DevTools.dll in the game's Mods folder; pass -p:DevToolsDll=&lt;path to DevTools.dll&gt;" />
     <Error Condition="!Exists('$(ShiftChangeDll)')" Text="No $(ShiftChangeDll): build ../ShiftChange first (Release)" />
   </Target>
 

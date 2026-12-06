@@ -194,7 +194,7 @@ namespace ShiftChange.Tests
         /// step, where Simple Sidearms draws a tool. False, with the job the colonist is on
         /// instead, when the job never got there.
         /// </summary>
-        internal static bool StartWork(Story story, Scene scene, Job job, WorkGiverDef giver)
+        internal static bool StartWork(Scenario scenario, Scene scene, Job job, WorkGiverDef giver)
         {
             Pawn pawn = scene.Colonist;
             job.workGiverDef = giver;
@@ -209,7 +209,7 @@ namespace ShiftChange.Tests
             // Some jobs have no label (Mine is one), so the defName stands in.
             string started = pawn.LabelShort + " starts " + (job.def.label.NullOrEmpty() ? job.def.defName : job.def.label)
                              + " and reaches the working step";
-            return story.Check(working, working
+            return scenario.Check(working, working
                 ? started
                 : started + "; instead their job is " + (pawn.CurJobDef == null ? "none" : pawn.CurJobDef.defName));
         }
@@ -276,14 +276,14 @@ namespace ShiftChange.Tests
         /// the rifle is. Without <paramref name="makeJob"/> no work starts and the stats are read
         /// in hand, after <paramref name="inHand"/> where a test has a step to take there.
         /// </summary>
-        internal static void AcceptTool(Story story, Scene scene, string toolName, string giverName,
+        internal static void AcceptTool(Scenario scenario, Scene scene, string toolName, string giverName,
                                         StatDef stat, Func<Scene, Job> makeJob, Action<Pawn> inHand = null)
         {
             Pawn pawn = scene.Colonist;
             string name = pawn.LabelShort;
             ThingWithComps tool = Hold(scene, toolName);
             WorkGiverDef giver = Giver(giverName);
-            if (!story.Check(tool != null && giver != null && stat != null,
+            if (!scenario.Check(tool != null && giver != null && stat != null,
                              "the game has " + toolName + ", the " + giverName + " work and its stat, and the stand "
                              + "takes the tool"))
             {
@@ -294,25 +294,25 @@ namespace ShiftChange.Tests
             ThingWithComps rifle = OwnRifle(scene);
             scene.Comp.ToggleWork(giver.workType);
             List<float> before = offsets.Select(mod => Stat(pawn, mod.stat)).ToList();
-            story.Note("the stand holds a " + tool.LabelNoCount + " and serves " + giver.workType.labelShort + "; "
+            scenario.Note("the stand holds a " + tool.LabelNoCount + " and serves " + giver.workType.labelShort + "; "
                        + name + " holds a rifle of their own");
 
-            story.Check(offsets.GetStatOffsetFromList(stat) > 0f, "the " + tool.def.label + " raises " + stat.label);
-            story.Check(SendsToChange(scene, WorkJob(scene, giver)), giver.label + " sends " + name + " to the stand");
-            if (!story.Check(StoryFixture.SwapNow(story, scene), name + " changes at the stand"))
+            scenario.Check(offsets.GetStatOffsetFromList(stat) > 0f, "the " + tool.def.label + " raises " + stat.label);
+            scenario.Check(SendsToChange(scene, WorkJob(scene, giver)), giver.label + " sends " + name + " to the stand");
+            if (!scenario.Check(FeatureFixture.SwapNow(scenario, scene), name + " changes at the stand"))
             {
                 return;
             }
-            story.Check(scene.Comp.issuedWeapon == tool && scene.Comp.ownWeapon == rifle,
+            scenario.Check(scene.Comp.issuedWeapon == tool && scene.Comp.ownWeapon == rifle,
                         "the stand records the " + tool.def.label + " it lent and the rifle " + name + " put away");
 
             if (makeJob != null)
             {
-                StartWork(story, scene, makeJob(scene), giver);
+                StartWork(scenario, scene, makeJob(scene), giver);
             }
             inHand?.Invoke(pawn);
-            story.Check(pawn.equipment.Primary == tool, "the " + tool.def.label + " is in " + name + "'s hand");
-            story.Check(pawn.inventory.innerContainer.Contains(rifle), "and the rifle in their pack");
+            scenario.Check(pawn.equipment.Primary == tool, "the " + tool.def.label + " is in " + name + "'s hand");
+            scenario.Check(pawn.inventory.innerContainer.Contains(rifle), "and the rifle in their pack");
             for (int i = 0; i < offsets.Count; i++)
             {
                 StatModifier mod = offsets[i];
@@ -320,12 +320,12 @@ namespace ShiftChange.Tests
                 string change = ": " + bare[i] + " to " + during;
                 if (mod.stat == stat)
                 {
-                    story.Check(RaisedBy(pawn, stat, bare[i], during, mod.value),
+                    scenario.Check(RaisedBy(pawn, stat, bare[i], during, mod.value),
                                 stat.label + " is up by the tool's offset" + change);
                 }
                 else
                 {
-                    story.Check(Moved(bare[i], during, mod.value),
+                    scenario.Check(Moved(bare[i], during, mod.value),
                                 mod.stat.label + " moves the way the tool's offset points" + change);
                 }
             }
@@ -334,15 +334,15 @@ namespace ShiftChange.Tests
                 EndWork(pawn);
             }
 
-            story.Check(StoryFixture.SwapNow(story, scene), name + " changes back");
-            story.Check(pawn.equipment.Primary == rifle, "the same rifle is back in their hand");
-            story.Check(scene.OutfitStand.HeldWeapon == tool, "the same " + tool.def.label + " is back on the stand");
+            scenario.Check(FeatureFixture.SwapNow(scenario, scene), name + " changes back");
+            scenario.Check(pawn.equipment.Primary == rifle, "the same rifle is back in their hand");
+            scenario.Check(scene.OutfitStand.HeldWeapon == tool, "the same " + tool.def.label + " is back on the stand");
             for (int i = 0; i < offsets.Count; i++)
             {
-                story.Check(Mathf.Abs(Stat(pawn, offsets[i].stat) - before[i]) < 0.001f,
+                scenario.Check(Mathf.Abs(Stat(pawn, offsets[i].stat) - before[i]) < 0.001f,
                             "and " + offsets[i].stat.label + " is back to what it was");
             }
-            Closed(story, scene);
+            Closed(scenario, scene);
         }
     }
 }

@@ -85,8 +85,8 @@ devtools/run-harness.sh --with-after=khamenman.outfitstandsplus   # the same, lo
 ```
 
 Each case runs as a test under SmashPhil's DevTools, so 1.7 only, with a
-DevTools build that has SmashPhil/DevTools#17. Each is a `[Test]` told as a
-story, in a fixture under `Source/ShiftChange.Tests/` named for what a player
+DevTools build that has SmashPhil/DevTools#17. Each is a `[Test]` written as a
+BDD scenario, in a feature under `Source/ShiftChange.Tests/Features/` named for what a player
 sees (docs/TESTING.md, "Adding a case").
 
 It asserts where the ledger lands after each despawn/death/banishment event, by
@@ -95,16 +95,16 @@ if a case fails. Touch `PostDeSpawn`, `PostDestroy`, `PostSwapMap`, `Notify_MapR
 `ReleaseBorrower`, `AbandonLedger`, `Patch_UnclaimStands` or `Patch_DraftClearsDressBlock`
 and run it.
 
-A harness pass is not a play observation, and a skipped test (a `GAP` line in
-its story) is a known failure being tracked, not a pass. **Seven gaps are expected on the default list**: the
+A harness pass is not a play observation, and a skipped test (a `GAP` step in
+its scenario) is a known failure being tracked, not a pass. **Seven gaps are expected on the default list**: the
 Rimatomics table and marker cases skip themselves when Rimatomics is not
 loaded, and the two Outfit Stands Plus cases and the Common Sense and Pick Up
 And Haul cases when their mod is not (`--with=` loads each). The seventh is
 Complex Jobs' two delivery givers, probed by the delivery case only when that
 mod is loaded (`--with=FrozenSnowFox.ComplexJobs`). So a clean default run reads
 `0 Failed` with 7 skipped and exits 0, or 6 skipped under
-`--with=FrozenSnowFox.ComplexJobs`, where the delivery gap closes. The Vanilla
-Weapons Expanded and Medieval Overhaul tool fixtures register only with their
+`--with=FrozenSnowFox.ComplexJobs`, where the delivery gap closes. CI's `mods` leg loads all five and
+fails on any skip. The Vanilla Weapons Expanded and Medieval Overhaul tool fixtures register only with their
 mods loaded, so they add no gap to a list without them (docs/TESTING.md,
 "Running it"). Any other gap, or any failure, is real. It does now run
 `JobDriver_SwapAtStand` for real, through the pawn's own tracker, so "the
@@ -234,10 +234,10 @@ local build of it. Long-running feature threads live on `feature/<thread>`
 branches (`feature/recreation`, `feature/enclosures`, …) and merge back via
 pull request when the thread is accepted. CI (`ci.yml`) runs its checks on
 every push and pull request, and the tests on Fly on every push to a branch
-here, never on a pull request. Small fixes and docs may still land on
+here and on a `v*` tag, never on a pull request. Small fixes and docs may still land on
 main directly. Workshop publishing is manual and deliberately not automated
 (`.github/workflows/ci.yml` says so in as many words); a `v*` tag
-additionally produces a GitHub release zip.
+additionally produces a GitHub release zip, once the checks and every test leg pass.
 
 One machine-local consequence: the game's `Mods/` folder holds a symlink to
 this checkout, so a running game loads WHATEVER BRANCH is checked out —

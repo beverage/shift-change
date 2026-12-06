@@ -16,7 +16,7 @@ namespace ShiftChange.Tests
     /// </summary>
     [TestFixture(TestType.Playing), ExecutionPriority(RunOrder.First - (int)CaseGroup.MedievalOverhaulTools)]
     [LoadIfModsActive(MedievalOverhaulPackageId)]
-    internal class MedievalOverhaulTools : StoryFixture
+    internal class MedievalOverhaulTools : FeatureFixture
     {
         internal const string Pickaxe = "DankPyon_MeleeWeapon_Pickaxe";
 
@@ -24,7 +24,7 @@ namespace ShiftChange.Tests
         [TestDescription("a hauler stocks a new stand with Medieval Overhaul's pickaxe")]
         internal IEnumerator AHaulerStocksANewStandWithAPickaxe()
         {
-            return Staged(ArmedOnly, ArmedOnlySays, (scene, story) => HaulerStocks(story, scene, Pickaxe));
+            return Staged(ArmedOnly, ArmedOnlySays, (scene, scenario) => HaulerStocks(scenario, scene, Pickaxe));
         }
 
         [Test]
@@ -32,7 +32,7 @@ namespace ShiftChange.Tests
         internal IEnumerator ThePickaxeGoesToWorkAndBack()
         {
             return Staged(ToolStand, ToolStandSays,
-                          (scene, story) => AcceptTool(story, scene, Pickaxe, "Mine", StatNamed("MiningSpeed"), MineJob));
+                          (scene, scenario) => AcceptTool(scenario, scene, Pickaxe, "Mine", StatNamed("MiningSpeed"), MineJob));
         }
     }
 }

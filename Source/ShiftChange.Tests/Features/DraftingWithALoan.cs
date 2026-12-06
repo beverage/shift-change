@@ -16,7 +16,7 @@ namespace ShiftChange.Tests
     /// downing and a mental break as well as under the player's button.
     /// </summary>
     [TestFixture(TestType.Playing), ExecutionPriority(RunOrder.First - (int)CaseGroup.DraftingWithALoan)]
-    internal class DraftingWithALoan : StoryFixture
+    internal class DraftingWithALoan : FeatureFixture
     {
         /// <summary>
         /// The whole trade: their own gun out for the fight, the stand's club back afterwards, the
@@ -29,9 +29,9 @@ namespace ShiftChange.Tests
         {
             return Staged(ArmedWithUniform, ArmedWithUniformSays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
-                if (!Lend(story, scene, out ThingWithComps issued, out ThingWithComps own))
+                if (!Lend(scenario, scene, out ThingWithComps issued, out ThingWithComps own))
                 {
                     return;
                 }
@@ -41,23 +41,23 @@ namespace ShiftChange.Tests
                 Apparel uniform = scene.Comp.IssuedUniformForReading.FirstOrDefault();
 
                 pawn.drafter.Drafted = true;
-                story.Note(name + " is drafted");
-                story.Check(pawn.equipment.Primary == own, "their own autopistol is in hand");
-                story.Check(pack.Contains(issued) && !pack.Contains(own), "and the club in their pack in its place");
-                story.Check(!issued.Spawned && !own.Spawned, "neither left on the ground");
-                story.Check(scene.Comp.issuedWeapon == issued && scene.Comp.ownWeapon == own, "the stand still records both");
-                story.Check(uniform != null && pawn.apparel.WornApparel.Contains(uniform), "and the duster stays on");
+                scenario.Note(name + " is drafted");
+                scenario.Check(pawn.equipment.Primary == own, "their own autopistol is in hand");
+                scenario.Check(pack.Contains(issued) && !pack.Contains(own), "and the club in their pack in its place");
+                scenario.Check(!issued.Spawned && !own.Spawned, "neither left on the ground");
+                scenario.Check(scene.Comp.issuedWeapon == issued && scene.Comp.ownWeapon == own, "the stand still records both");
+                scenario.Check(uniform != null && pawn.apparel.WornApparel.Contains(uniform), "and the duster stays on");
 
                 pawn.drafter.Drafted = false;
-                story.Note(name + " is undrafted");
-                story.Check(pawn.equipment.Primary == issued, "the club is back in hand");
-                story.Check(pack.Contains(own) && !pack.Contains(issued), "and the autopistol back in their pack");
-                story.Check(!issued.Spawned && !own.Spawned, "neither left on the ground");
+                scenario.Note(name + " is undrafted");
+                scenario.Check(pawn.equipment.Primary == issued, "the club is back in hand");
+                scenario.Check(pack.Contains(own) && !pack.Contains(issued), "and the autopistol back in their pack");
+                scenario.Check(!issued.Spawned && !own.Spawned, "neither left on the ground");
 
-                story.Check(SwapNow(story, scene), name + " changes back");
-                story.Check(pawn.equipment.Primary == own, "their own autopistol is back in hand");
-                story.Check(scene.OutfitStand.HeldWeapon == issued, "and the club on the stand");
-                Closed(story, scene);
+                scenario.Check(SwapNow(scenario, scene), name + " changes back");
+                scenario.Check(pawn.equipment.Primary == own, "their own autopistol is back in hand");
+                scenario.Check(scene.OutfitStand.HeldWeapon == issued, "and the club on the stand");
+                Closed(scenario, scene);
             }
         }
 
@@ -72,26 +72,26 @@ namespace ShiftChange.Tests
         {
             return Staged(ArmedOnly, ArmedOnlySays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
-                if (!Lend(story, scene, out ThingWithComps issued, out ThingWithComps own))
+                if (!Lend(scenario, scene, out ThingWithComps issued, out ThingWithComps own))
                 {
                     return;
                 }
                 Pawn pawn = scene.Colonist;
                 string name = pawn.LabelShort;
-                story.Check(WeaponHands.Exchange(pawn, own), "undrafted, " + name + " takes their autopistol from the pack");
-                story.Check(SwapPlan.WeaponForDraft(pawn, scene.Comp, drafted: false) == issued,
+                scenario.Check(WeaponHands.Exchange(pawn, own), "undrafted, " + name + " takes their autopistol from the pack");
+                scenario.Check(SwapPlan.WeaponForDraft(pawn, scene.Comp, drafted: false) == issued,
                             "a real undraft would trade it for the club");
                 pawn.drafter.Drafted = false;
-                story.Check(pawn.equipment.Primary == own, "undrafting them again leaves the autopistol in hand");
+                scenario.Check(pawn.equipment.Primary == own, "undrafting them again leaves the autopistol in hand");
 
                 pawn.drafter.Drafted = true;
-                story.Check(WeaponHands.Exchange(pawn, issued), "drafted, they take the club from the pack");
-                story.Check(SwapPlan.WeaponForDraft(pawn, scene.Comp, drafted: true) == own,
+                scenario.Check(WeaponHands.Exchange(pawn, issued), "drafted, they take the club from the pack");
+                scenario.Check(SwapPlan.WeaponForDraft(pawn, scene.Comp, drafted: true) == own,
                             "a real draft would trade it for the autopistol");
                 pawn.drafter.Drafted = true;
-                story.Check(pawn.equipment.Primary == issued, "drafting them again leaves the club in hand");
+                scenario.Check(pawn.equipment.Primary == issued, "drafting them again leaves the club in hand");
             }
         }
 
@@ -106,9 +106,9 @@ namespace ShiftChange.Tests
         {
             return Staged(ArmedOnly, ArmedOnlySays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
-                if (!PersonaCanBeEquipped(story, "a persona weapon of the colonist's own trades through a draft"))
+                if (!PersonaCanBeEquipped(scenario, "a persona weapon of the colonist's own trades through a draft"))
                 {
                     return;
                 }
@@ -116,29 +116,29 @@ namespace ShiftChange.Tests
                 string name = pawn.LabelShort;
                 ThingWithComps issued = scene.OutfitStand.HeldWeapon;
                 ThingWithComps own = Arm(pawn, Autopistol);
-                if (!story.Check(issued != null && own != null, "the stand holds a club, and " + name + " an autopistol of their own"))
+                if (!scenario.Check(issued != null && own != null, "the stand holds a club, and " + name + " an autopistol of their own"))
                 {
                     return;
                 }
                 ThingOwner pack = pawn.inventory.innerContainer;
                 CompBladelinkWeapon persona = MakePersona(own);
                 persona.CodeFor(pawn);
-                story.Note("the autopistol becomes a persona weapon bonded to " + name);
+                scenario.Note("the autopistol becomes a persona weapon bonded to " + name);
 
-                story.Check(SwapNow(story, scene), name + " changes at the stand");
-                story.Check(pawn.equipment.Primary == issued && pack.Contains(own),
+                scenario.Check(SwapNow(scenario, scene), name + " changes at the stand");
+                scenario.Check(pawn.equipment.Primary == issued && pack.Contains(own),
                             "the club is in hand and the persona autopistol in the pack");
                 pawn.drafter.Drafted = true;
-                story.Check(pawn.equipment.Primary == own && pack.Contains(issued),
+                scenario.Check(pawn.equipment.Primary == own && pack.Contains(issued),
                             "drafted, the persona autopistol is in hand and the club in the pack");
                 pawn.drafter.Drafted = false;
-                story.Check(pawn.equipment.Primary == issued && pack.Contains(own),
+                scenario.Check(pawn.equipment.Primary == issued && pack.Contains(own),
                             "undrafted, the club is back in hand and the autopistol in the pack");
 
-                story.Check(SwapNow(story, scene), name + " changes back");
-                story.Check(pawn.equipment.Primary == own && scene.OutfitStand.HeldWeapon == issued,
+                scenario.Check(SwapNow(scenario, scene), name + " changes back");
+                scenario.Check(pawn.equipment.Primary == own && scene.OutfitStand.HeldWeapon == issued,
                             "the persona autopistol is back in hand, the club on the stand");
-                Closed(story, scene);
+                Closed(scenario, scene);
                 persona.UnCode();
             }
         }
@@ -155,13 +155,13 @@ namespace ShiftChange.Tests
         {
             return Staged(ArmedOnly, ArmedOnlySays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
-                if (!PersonaCanBeEquipped(story, "a lent persona weapon trades through a draft"))
+                if (!PersonaCanBeEquipped(scenario, "a lent persona weapon trades through a draft"))
                 {
                     return;
                 }
-                if (!Lend(story, scene, out ThingWithComps issued, out ThingWithComps own))
+                if (!Lend(scenario, scene, out ThingWithComps issued, out ThingWithComps own))
                 {
                     return;
                 }
@@ -170,21 +170,21 @@ namespace ShiftChange.Tests
                 ThingOwner pack = pawn.inventory.innerContainer;
                 CompBladelinkWeapon persona = MakePersona(issued);
                 persona.CodeFor(pawn);
-                story.Check(pawn.equipment.bondedWeapon == issued, "the club in hand becomes a persona weapon bonded to " + name);
+                scenario.Check(pawn.equipment.bondedWeapon == issued, "the club in hand becomes a persona weapon bonded to " + name);
 
                 pawn.drafter.Drafted = true;
-                story.Check(pawn.equipment.Primary == own && pack.Contains(issued),
+                scenario.Check(pawn.equipment.Primary == own && pack.Contains(issued),
                             "drafted, their own autopistol is in hand and the persona club in the pack");
                 pawn.drafter.Drafted = false;
-                story.Check(pawn.equipment.Primary == issued && pack.Contains(own),
+                scenario.Check(pawn.equipment.Primary == issued && pack.Contains(own),
                             "undrafted, the persona club is back in hand and the autopistol in the pack");
 
-                story.Check(SwapNow(story, scene), name + " changes back");
-                story.Check(pawn.equipment.Primary == own && scene.OutfitStand.HeldWeapon == issued,
+                scenario.Check(SwapNow(scenario, scene), name + " changes back");
+                scenario.Check(pawn.equipment.Primary == own && scene.OutfitStand.HeldWeapon == issued,
                             "their own autopistol is back in hand, the persona club on the stand");
-                story.Check(persona.CodedPawn == pawn && pawn.equipment.bondedWeapon == issued,
+                scenario.Check(persona.CodedPawn == pawn && pawn.equipment.bondedWeapon == issued,
                             "and the club still bonded to " + name);
-                Closed(story, scene);
+                Closed(scenario, scene);
                 persona.UnCode();
             }
         }
@@ -195,23 +195,23 @@ namespace ShiftChange.Tests
         {
             return Staged(ArmedOnly, ArmedOnlySays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
                 Pawn pawn = scene.Colonist;
                 string name = pawn.LabelShort;
                 ThingWithComps issued = scene.OutfitStand.HeldWeapon;
-                if (!story.Check(issued != null, "the stand holds the club, and " + name + "'s hand is empty"))
+                if (!scenario.Check(issued != null, "the stand holds the club, and " + name + "'s hand is empty"))
                 {
                     return;
                 }
-                story.Check(SwapNow(story, scene), name + " changes at the stand");
-                story.Check(pawn.equipment.Primary == issued, "the club is in hand");
-                story.Check(scene.Comp.ownWeapon == null, "with no weapon of their own recorded");
+                scenario.Check(SwapNow(scenario, scene), name + " changes at the stand");
+                scenario.Check(pawn.equipment.Primary == issued, "the club is in hand");
+                scenario.Check(scene.Comp.ownWeapon == null, "with no weapon of their own recorded");
 
                 pawn.drafter.Drafted = true;
-                story.Check(pawn.equipment.Primary == issued, "drafted, they keep the club");
+                scenario.Check(pawn.equipment.Primary == issued, "drafted, they keep the club");
                 pawn.drafter.Drafted = false;
-                story.Check(pawn.equipment.Primary == issued, "and undrafted too");
+                scenario.Check(pawn.equipment.Primary == issued, "and undrafted too");
             }
         }
 
@@ -228,35 +228,35 @@ namespace ShiftChange.Tests
         {
             return Staged(ArmedOnly, ArmedOnlySays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
-                if (!Lend(story, scene, out ThingWithComps issued, out ThingWithComps own))
+                if (!Lend(scenario, scene, out ThingWithComps issued, out ThingWithComps own))
                 {
                     return;
                 }
                 Pawn pawn = scene.Colonist;
                 ThingOwner pack = pawn.inventory.innerContainer;
-                story.Check(WeaponHands.ToPack(pawn, issued), "the club goes into " + pawn.LabelShort + "'s pack");
+                scenario.Check(WeaponHands.ToPack(pawn, issued), "the club goes into " + pawn.LabelShort + "'s pack");
                 ThingWithComps spare = Arm(pawn, Revolver);
-                story.Note("and they take up a revolver");
+                scenario.Note("and they take up a revolver");
 
                 pawn.drafter.Drafted = true;
-                story.Check(spare != null && pawn.equipment.Primary == spare, "drafted, the revolver stays in hand");
-                story.Check(pack.Contains(issued) && pack.Contains(own), "with the club and the autopistol in the pack");
-                story.Check(SwapPlan.WeaponForDraft(pawn, scene.Comp, drafted: false) == null,
+                scenario.Check(spare != null && pawn.equipment.Primary == spare, "drafted, the revolver stays in hand");
+                scenario.Check(pack.Contains(issued) && pack.Contains(own), "with the club and the autopistol in the pack");
+                scenario.Check(SwapPlan.WeaponForDraft(pawn, scene.Comp, drafted: false) == null,
                             "and undrafting has nothing to bring out");
                 pawn.drafter.Drafted = false;
                 if (ModActive(ToolKit.SidearmsPackageId))
                 {
-                    story.Note("Simple Sidearms is on the list; its own switch decides which weapon is in hand after the undraft");
-                    story.Check(new[] { spare, issued, own }.All(w => pawn.equipment.Primary == w || pack.Contains(w)),
+                    scenario.Note("Simple Sidearms is on the list; its own switch decides which weapon is in hand after the undraft");
+                    scenario.Check(new[] { spare, issued, own }.All(w => pawn.equipment.Primary == w || pack.Contains(w)),
                                 "undrafted, " + pawn.LabelShort + " still carries all three");
-                    story.Check(scene.Comp.issuedWeapon == issued && scene.Comp.ownWeapon == own,
+                    scenario.Check(scene.Comp.issuedWeapon == issued && scene.Comp.ownWeapon == own,
                                 "and the stand's record of the loan has not moved");
                     return;
                 }
-                story.Check(pawn.equipment.Primary == spare, "undrafted, the revolver is still in hand");
-                story.Check(pack.Contains(issued) && pack.Contains(own), "and the other two still packed");
+                scenario.Check(pawn.equipment.Primary == spare, "undrafted, the revolver is still in hand");
+                scenario.Check(pack.Contains(issued) && pack.Contains(own), "and the other two still packed");
             }
         }
 
@@ -270,20 +270,20 @@ namespace ShiftChange.Tests
         {
             return Staged(ArmedOnly, ArmedOnlySays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
-                if (!Lend(story, scene, out ThingWithComps issued, out ThingWithComps own))
+                if (!Lend(scenario, scene, out ThingWithComps issued, out ThingWithComps own))
                 {
                     return;
                 }
                 Pawn pawn = scene.Colonist;
                 issued.Destroy();
-                story.Check(pawn.equipment.Primary == null, "the club is destroyed in " + pawn.LabelShort + "'s hand");
+                scenario.Check(pawn.equipment.Primary == null, "the club is destroyed in " + pawn.LabelShort + "'s hand");
 
                 pawn.drafter.Drafted = true;
-                story.Check(pawn.equipment.Primary == own, "drafted, their own autopistol is in hand");
+                scenario.Check(pawn.equipment.Primary == own, "drafted, their own autopistol is in hand");
                 pawn.drafter.Drafted = false;
-                story.Check(pawn.equipment.Primary == own, "and undrafted it stays there (hand: "
+                scenario.Check(pawn.equipment.Primary == own, "and undrafted it stays there (hand: "
                                                            + (pawn.equipment.Primary?.def.defName ?? "empty") + ")");
             }
         }
@@ -298,21 +298,21 @@ namespace ShiftChange.Tests
         {
             return Staged(ArmedOnly, ArmedOnlySays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
-                if (!Lend(story, scene, out ThingWithComps issued, out ThingWithComps own))
+                if (!Lend(scenario, scene, out ThingWithComps issued, out ThingWithComps own))
                 {
                     return;
                 }
                 Pawn pawn = scene.Colonist;
                 pawn.drafter.Drafted = true;
                 own.Destroy();
-                story.Check(pawn.equipment.Primary == null, "drafted, " + pawn.LabelShort + " loses their autopistol");
+                scenario.Check(pawn.equipment.Primary == null, "drafted, " + pawn.LabelShort + " loses their autopistol");
 
                 pawn.drafter.Drafted = false;
-                story.Check(pawn.equipment.Primary == issued, "undrafted, the club is in hand");
+                scenario.Check(pawn.equipment.Primary == issued, "undrafted, the club is in hand");
                 pawn.drafter.Drafted = true;
-                story.Check(pawn.equipment.Primary == issued, "and drafted again, they keep it");
+                scenario.Check(pawn.equipment.Primary == issued, "and drafted again, they keep it");
             }
         }
 
@@ -327,22 +327,22 @@ namespace ShiftChange.Tests
         {
             return Staged(ArmedOnly, ArmedOnlySays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
-                if (!Lend(story, scene, out ThingWithComps issued, out ThingWithComps own))
+                if (!Lend(scenario, scene, out ThingWithComps issued, out ThingWithComps own))
                 {
                     return;
                 }
                 Pawn pawn = scene.Colonist;
                 pawn.drafter.Drafted = true;
-                story.Check(SwapPlan.WeaponForDraft(pawn, scene.Comp, drafted: false) == issued,
+                scenario.Check(SwapPlan.WeaponForDraft(pawn, scene.Comp, drafted: false) == issued,
                             "drafted, an ordinary undraft would trade back to the club");
 
                 PawnBanishUtility.Banish(pawn, giveThoughts: false);
-                story.Check(pawn.drafter == null, pawn.LabelShort + " is banished, which takes their draft controller");
-                story.Check(pawn.equipment.Primary == own, "their own autopistol stays in hand");
-                story.Check(pawn.inventory.innerContainer.Contains(issued), "and the club in their pack");
-                Closed(story, scene);
+                scenario.Check(pawn.drafter == null, pawn.LabelShort + " is banished, which takes their draft controller");
+                scenario.Check(pawn.equipment.Primary == own, "their own autopistol stays in hand");
+                scenario.Check(pawn.inventory.innerContainer.Contains(issued), "and the club in their pack");
+                Closed(scenario, scene);
             }
         }
 
@@ -358,9 +358,9 @@ namespace ShiftChange.Tests
         {
             return Staged(ArmedOnly, ArmedOnlySays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
-                if (!Lend(story, scene, out ThingWithComps issued, out ThingWithComps own))
+                if (!Lend(scenario, scene, out ThingWithComps issued, out ThingWithComps own))
                 {
                     return;
                 }
@@ -368,23 +368,23 @@ namespace ShiftChange.Tests
                 string name = pawn.LabelShort;
                 ThingOwner pack = pawn.inventory.innerContainer;
                 pawn.drafter.Drafted = true;
-                story.Check(SwapPlan.WeaponForDraft(pawn, scene.Comp, drafted: false) == issued,
+                scenario.Check(SwapPlan.WeaponForDraft(pawn, scene.Comp, drafted: false) == issued,
                             "drafted and on their feet, an undraft would trade back to the club");
 
                 pawn.health.AddHediff(HediffDefOf.Anesthetic);
-                story.Check(pawn.Downed && !pawn.Drafted, name + " goes down under anesthetic, which undrafts them");
-                story.Check(issued.Spawned && own.Spawned, "both weapons fall to the ground");
+                scenario.Check(pawn.Downed && !pawn.Drafted, name + " goes down under anesthetic, which undrafts them");
+                scenario.Check(issued.Spawned && own.Spawned, "both weapons fall to the ground");
                 issued.DeSpawn();
                 pack.TryAdd(issued, canMergeWithExistingStacks: false);
                 own.DeSpawn();
                 pawn.equipment.AddEquipment(own);
-                story.Note("the autopistol is put back in hand and the club in the pack, as a bed would have left them");
+                scenario.Note("the autopistol is put back in hand and the club in the pack, as a bed would have left them");
 
                 pawn.drafter.Drafted = true;
                 pawn.drafter.Drafted = false;
-                story.Note(name + " is drafted and undrafted where they lie");
-                story.Check(pawn.equipment.Primary == own, "their own autopistol stays in hand");
-                story.Check(pack.Contains(issued), "and the club in their pack");
+                scenario.Note(name + " is drafted and undrafted where they lie");
+                scenario.Check(pawn.equipment.Primary == own, "their own autopistol stays in hand");
+                scenario.Check(pack.Contains(issued), "and the club in their pack");
             }
         }
 
@@ -399,9 +399,9 @@ namespace ShiftChange.Tests
         {
             return Staged(ArmedOnly, ArmedOnlySays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
-                if (!Lend(story, scene, out ThingWithComps issued, out ThingWithComps own))
+                if (!Lend(scenario, scene, out ThingWithComps issued, out ThingWithComps own))
                 {
                     return;
                 }
@@ -409,17 +409,17 @@ namespace ShiftChange.Tests
                 string name = pawn.LabelShort;
                 ThingOwner pack = pawn.inventory.innerContainer;
                 pawn.drafter.Drafted = true;
-                story.Check(pawn.equipment.Primary == own, "drafted, " + name + "'s own autopistol is in hand");
-                story.Check(pawn.mindState.mentalStateHandler.TryStartMentalState(
+                scenario.Check(pawn.equipment.Primary == own, "drafted, " + name + "'s own autopistol is in hand");
+                scenario.Check(pawn.mindState.mentalStateHandler.TryStartMentalState(
                                 MentalStateDefOf.Wander_Sad, forced: true, transitionSilently: true),
                             name + " breaks and wanders sadly");
-                story.Check(!pawn.Drafted, "the break undrafted them");
-                story.Check(pawn.equipment.Primary == issued && pack.Contains(own),
+                scenario.Check(!pawn.Drafted, "the break undrafted them");
+                scenario.Check(pawn.equipment.Primary == issued && pack.Contains(own),
                             "and that undraft traded back to the club, the autopistol in their pack");
 
                 pawn.drafter.Drafted = true;
-                story.Check(pawn.Drafted, "drafted during the break");
-                story.Check(pawn.equipment.Primary == issued && pack.Contains(own), "they keep the club in hand");
+                scenario.Check(pawn.Drafted, "drafted during the break");
+                scenario.Check(pawn.equipment.Primary == issued && pack.Contains(own), "they keep the club in hand");
                 pawn.drafter.Drafted = false;
                 pawn.MentalState.RecoverFromState();
             }
@@ -435,22 +435,22 @@ namespace ShiftChange.Tests
         {
             return Staged(ArmedWithUniform, ArmedWithUniformSays, Body);
 
-            void Body(Scene scene, Story story)
+            void Body(Scene scene, Scenario scenario)
             {
-                if (!Lend(story, scene, out ThingWithComps issued, out ThingWithComps own))
+                if (!Lend(scenario, scene, out ThingWithComps issued, out ThingWithComps own))
                 {
                     return;
                 }
                 Pawn pawn = scene.Colonist;
                 pawn.drafter.Drafted = true;
-                story.Check(pawn.equipment.Primary == own, "drafted, " + pawn.LabelShort + "'s own autopistol is in hand");
-                story.Check(SwapNow(story, scene), "they change back drafted");
-                story.Check(scene.OutfitStand.HeldWeapon == issued, "the club went back to the stand from their pack");
-                story.Check(pawn.equipment.Primary == own, "the autopistol stayed in hand");
-                Closed(story, scene);
+                scenario.Check(pawn.equipment.Primary == own, "drafted, " + pawn.LabelShort + "'s own autopistol is in hand");
+                scenario.Check(SwapNow(scenario, scene), "they change back drafted");
+                scenario.Check(scene.OutfitStand.HeldWeapon == issued, "the club went back to the stand from their pack");
+                scenario.Check(pawn.equipment.Primary == own, "the autopistol stayed in hand");
+                Closed(scenario, scene);
 
                 pawn.drafter.Drafted = false;
-                story.Check(pawn.equipment.Primary == own, "and undrafting leaves it there");
+                scenario.Check(pawn.equipment.Primary == own, "and undrafting leaves it there");
             }
         }
     }
