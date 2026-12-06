@@ -68,7 +68,7 @@ CSPROJ="$REPO/Source/ShiftChange/ShiftChange.csproj"
 DLL="$REPO/Assemblies/ShiftChange.dll"
 # The DevTools build the tests need: their allowances use the stack-qualified attributes that
 # pull request adds.
-DEVTOOLS_NEEDS="DevTools with SmashPhil/DevTools#17 (beverage/DevTools 8966779 until it merges)"
+DEVTOOLS_NEEDS="DevTools from SmashPhil/DevTools develop at b624960 or later"
 # Generous, because it has to cover the slow case: --alongside a live colony
 # has been measured at 300s, and once at more than 600s. A run that is going to
 # pass takes ~20s, so a high ceiling costs nothing except when something is

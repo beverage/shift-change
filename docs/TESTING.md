@@ -47,8 +47,8 @@ the push, since the dll was built from other sources.
 DevTools runs on 1.7 only, so the tests do too: they target .NET 10 and compile
 against 1.7, while the mod's own dll stays net472.
 
-It needs a DevTools build in `Mods/DevTools`, from DevTools' `develop` with
-SmashPhil/DevTools#17 (until it merges, beverage/DevTools `8966779`), where a
+It needs a DevTools build in `Mods/DevTools`, from DevTools' `develop` at
+`b624960` or later, which has SmashPhil/DevTools#17 and #18, where a
 save of DevTools' own test map loads, the warnings the game logs by itself are
 allowed, and an allowance can require a frame on the line's stack
 (`WarningsAllowedFrom`, `ErrorsAllowedFrom`, repeatable). The script refuses a
@@ -94,7 +94,7 @@ puts them back after. The tests leave autosave alone: holding it is DevTools'
 job, for every mod's tests (SmashPhil/DevTools#18 skips the game's autosave tick
 while tests run), since an autosave of its world would go into the player's
 Saves folder and, once the game's Autosave names are all taken, replace the
-player's oldest. Until a DevTools with that change is in use, nothing holds it:
+player's oldest. A DevTools older than that change holds nothing:
 at the default interval a full pass writes no autosave, but at a player's
 shortest setting it writes all five. The tests in
 `ChangingAtAStand` and `KeepingThemDecent` let a frame pass every 250 ticks
