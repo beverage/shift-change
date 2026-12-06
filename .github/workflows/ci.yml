@@ -167,10 +167,11 @@ jobs:
   #
   # The runner has no game, so the builds compile against Krafs.Rimworld.Ref,
   # as the checks job's do, and the tests against a DevTools.dll built from the
-  # commit the Fly image carries: SmashPhil/DevTools#17 at 8966779, whose
-  # stack-qualified allowances the tests use. That dll and flybridge.py, which
-  # starts the machine and writes the job's summary, come from the lab's bucket
-  # by the hashes below and are checked against them.
+  # commit the Fly image carries: SmashPhil/DevTools' develop at b624960, with
+  # the stack-qualified allowances the tests use (#17) and the autosave hold
+  # (#18). That dll and flybridge.py, which starts the machine and writes the
+  # job's summary, come from the lab's bucket by the hashes below and are
+  # checked against them.
   # `flybridge.py upload-tool [file]` puts a new version of either in the bucket
   # and prints its hash.
   #
@@ -224,7 +225,7 @@ jobs:
     timeout-minutes: 45
     env:
       FLYBRIDGE_SHA256: 3da53a101cc294d7aa16657df97065ffb607c17d954d945ed3128568bfcd23ef
-      DEVTOOLS_SHA256: 7d1ed105d1697423b82c1b593ff7f2b9c4b17d961861a481c0eb7240fc5711e1
+      DEVTOOLS_SHA256: f7d9ebfa7837e8f5e4bcfd6a1d755c9a44dffb5f77eae18245cbbc5ca01cc2c8
       RUN_ID: gh-${{ github.event.repository.name }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.leg }}
       AWS_ENDPOINT_URL_S3: ${{ vars.AWS_ENDPOINT_URL_S3 }}
       AWS_REGION: ${{ vars.AWS_REGION }}
@@ -290,7 +291,7 @@ jobs:
           workshop=()
           if [ -n "$WORKSHOP" ]; then workshop=(--workshop "$WORKSHOP"); fi
           exec python3 "$RUNNER_TEMP/flybridge.py" run "$RUN_ID" \
-            --image crashrep-1 --mods smashphil.devtools --mod "$GITHUB_WORKSPACE" "${workshop[@]}" \
+            --image dtup-1 --mods smashphil.devtools --mod "$GITHUB_WORKSPACE" "${workshop[@]}" \
             --env "RW_DLCS=$DLCS" --queue-minutes 15 --max-minutes "$MINUTES" --pull \
             -- --pid MrBeverage.ShiftChange --test -e
 
