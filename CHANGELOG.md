@@ -22,7 +22,8 @@ posted on the Steam Workshop for that version, sorted into Added, Changed, Remov
   colonist's pack as an ordinary item. A colonist downed while borrowing drops both weapons beside
   them, and on getting up where they fell picks up the one that was in their hand; a stand's goes
   back when they change back. If they were drafted when they fell, or carried to bed, the stand's
-  weapon stays on the ground for you to put back.
+  weapon stays on the ground for you to put back. With Rules of Engagement, its own trip back for
+  the dropped weapon keeps the loan open the same way.
 
 ### Changed
 

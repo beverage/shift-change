@@ -3,6 +3,7 @@ using DevTools.Testing;
 using RimWorld;
 using Verse;
 using Verse.AI;
+using static ShiftChange.Tests.GameDefs;
 using static ShiftChange.Tests.WeaponKit;
 
 namespace ShiftChange.Tests
@@ -284,6 +285,11 @@ namespace ShiftChange.Tests
         /// The stand burns while its borrower lies downed, so the loan closes with no trip back
         /// and both weapons on the ground. The club is an ordinary item from then on, and the
         /// colonist, once up, fetches their own autopistol rather than the club that was in hand.
+        ///
+        /// <para>A known gap with Rules of Engagement: it notes the weapon a downing drops from
+        /// the hand and sends the colonist back for it ahead of vanilla's fetch, so they take the
+        /// club up. With the loan already closed nothing of Shift Change's is in play, and both
+        /// weapons stay in the colony.</para>
         /// </summary>
         [Test]
         [TestDescription("a downed borrower whose stand burns gets up to fetch their own weapon, not the stand's")]
@@ -309,6 +315,16 @@ namespace ShiftChange.Tests
                 scenario.Check(issued.Spawned && own.Spawned, "both weapons stay where they fell");
 
                 GetUp(scenario, scene, anesthetic);
+                if (ModActive("asunib.rulesofengagement"))
+                {
+                    GameClock.Step(() => pawn.equipment.Primary != null, TakeUpTicks, scene.Hold);
+                    scenario.KnownGap(pawn.equipment.Primary == own && issued.Spawned,
+                        pawn.LabelShort + " takes their own autopistol up, and the club stays on the ground",
+                        "Rules of Engagement sends them back for the weapon that was in their hand, the club");
+                    scenario.Check(issued.Spawned || pawn.equipment.Primary == issued,
+                                "the club is on the ground or in " + pawn.LabelShort + "'s hand, still in the colony");
+                    return;
+                }
                 TakesUp(scenario, scene, own, "their own autopistol");
                 scenario.Check(issued.Spawned, "and the club stays on the ground");
             }
