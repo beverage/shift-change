@@ -39,13 +39,13 @@ debug menu — goes behind `#if SCENES` and must never reach a player. These are
 builder clears a 200–320 cell footprint, destroying every building, item and
 pawn inside it, then leaves permanent colonists and buildings behind.
 
-**The tests ship, and load only with DevTools.** The harness is a project of
-its own, `Source/ShiftChange.Tests` (.NET 10, for 1.7, against DevTools), built
-against the Release dll into `Tests/Assemblies/`, which `LoadFolders.xml` loads
-only while DevTools is active. Both packaging steps ship `Tests/` and
-`LoadFolders.xml`; a player who has not installed DevTools loads none of it,
-and the mod's dll carries nothing of the harness but an `InternalsVisibleTo`
-for it. A harness run clears a pad, spawns colonists and writes save files, so
+**The tests load only with DevTools, and do not ship yet.** The harness is a
+project of its own, `Source/ShiftChange.Tests` (.NET 10, for 1.7, against
+DevTools), built against the Release dll into `Tests/Assemblies/`, which
+`LoadFolders.xml` loads only while DevTools is active. Both packaging steps
+leave `Tests/` and `LoadFolders.xml` out until DevTools can be installed from
+the Workshop, and the mod's dll carries nothing of the harness but an
+`InternalsVisibleTo` for it. A harness run clears a pad, spawns colonists and writes save files, so
 the gate is what keeps it from any player who has not opted in.
 `run-harness.sh` builds both and runs the tests.
 

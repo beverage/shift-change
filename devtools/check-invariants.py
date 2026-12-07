@@ -420,8 +420,9 @@ def check_patch_roots():
 # -------------------------------------------------------------- harness gating
 
 # The harness's cases are DevTools tests in an assembly of their own,
-# Source/ShiftChange.Tests, which ships in Tests/ and which the game loads only
-# while DevTools is active (check-shipped-tests.py checks the gate).
+# Source/ShiftChange.Tests, built into Tests/, which the game loads only while
+# DevTools is active and which the packaging steps hold back
+# (check-shipped-tests.py checks both).
 # So the shipping project holds no harness or test code at all, the mod loads
 # the same without DevTools, and the tests run against the very dll that
 # ships. Three properties keep it that way, none of them visible

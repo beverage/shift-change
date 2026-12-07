@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
-"""Assert a mod folder ships its DevTools tests gated, and built from this source.
+"""Assert the checkout carries its DevTools tests gated and built from this source,
+and that a staged copy carries none of them.
 
-    ./devtools/check-shipped-tests.py [MOD_FOLDER]   # the checkout, or a staged copy
-    ./devtools/check-shipped-tests.py --fingerprint  # what the tests' build embeds
+    ./devtools/check-shipped-tests.py [MOD_FOLDER]          # the checkout
+    ./devtools/check-shipped-tests.py --held-back STAGED    # a copy players get
+    ./devtools/check-shipped-tests.py --fingerprint         # what the tests' build embeds
 
-The tests ship: Tests/Assemblies/ShiftChange.Tests.dll, which LoadFolders.xml
-loads only while DevTools is active, so a player who has not installed DevTools
-loads none of it, and installing it is the opt-in. This checks the folder a
-player gets (both packaging steps run it on their staged copy, and CI on the
-checkout):
+The checkout keeps Tests/Assemblies/ShiftChange.Tests.dll, which LoadFolders.xml
+loads only while DevTools is active, so the play-test link and the harness run
+the tests. Players get neither file until DevTools can be installed from the
+Workshop: both packaging steps leave Tests/ and LoadFolders.xml out, and
+--held-back checks their staged copy for that, for Assemblies/ holding
+ShiftChange.dll alone, and for a mod dll that references no DevTools.
+
+On the checkout it checks:
 
   1. LOADFOLDERS keeps the root for both versions and gates Tests/ on DevTools,
      under 1.7 only. Once the file exists it owns all folder resolution, so a
@@ -179,9 +184,32 @@ def check_tests_dll(folder):
              "(devtools/run-harness.sh does both)" % (TESTS_DLL, built[:12], current[:12]))
 
 
+def check_held_back(folder):
+    for name in (TESTS_FOLDER, "LoadFolders.xml"):
+        if os.path.exists(os.path.join(folder, name)):
+            fail("%s is in the staged copy: players get no tests until DevTools "
+                 "is on the Workshop" % name)
+    assemblies = os.path.join(folder, "Assemblies")
+    names = sorted(os.listdir(assemblies)) if os.path.isdir(assemblies) else []
+    if names != [MOD_DLL]:
+        fail("Assemblies/ must hold %s alone, found %s" % (MOD_DLL, names))
+    check_mod_dll(folder)
+
+
 def main(argv):
     if argv[1:] == ["--fingerprint"]:
         print(fingerprint())
+        return 0
+    if len(argv) == 3 and argv[1] == "--held-back":
+        folder = os.path.abspath(argv[2])
+        check_held_back(folder)
+        for failure in failures:
+            print("FAIL %s" % failure)
+        if failures:
+            print("\n%d problem(s) in %s" % (len(failures), folder))
+            return 1
+        print("staged copy: no tests and no LoadFolders.xml, Assemblies/ holds %s "
+              "alone, and it references no DevTools" % MOD_DLL)
         return 0
     if len(argv) > 2 or (len(argv) == 2 and argv[1].startswith("-")):
         print(__doc__.split("\n\n")[1])

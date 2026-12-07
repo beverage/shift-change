@@ -38,12 +38,13 @@ The tests are not a configuration but an assembly of their own,
 `Source/ShiftChange.Tests`: .NET 10, for 1.7, against DevTools and the Release
 dll, which grants it its internals (`InternalsVisibleTo`) and carries nothing
 else of it. It builds into `Tests/Assemblies/`, which `LoadFolders.xml` loads
-only while DevTools is active. Both ship, `Tests/` and `LoadFolders.xml` with
-them: installing DevTools is a player's opt-in, and a player who has not loads
-none of it. No CI job can build the tests without DevTools, so their dll is
-committed and ships as committed, and it carries a fingerprint of the sources
-it was built from: after a change under `Source/`, rebuild both dlls and commit
-both, or `check-shipped-tests.py` fails the push. `run-harness.sh` builds both
+only while DevTools is active. Neither ships: both packaging steps leave
+`Tests/` and `LoadFolders.xml` out until DevTools can be installed from the
+Workshop, and `check-shipped-tests.py --held-back` fails a staged copy that
+carries them. No CI job can build the tests without DevTools, so their dll is
+committed, and it carries a fingerprint of the sources it was built from:
+after a change under `Source/`, rebuild both dlls and commit both, or
+`check-shipped-tests.py` fails the push. `run-harness.sh` builds both
 dlls, leaves them in place and runs the tests; with a .NET 10 SDK, by hand:
 
 ```bash
@@ -560,8 +561,8 @@ Each file here is guarded whole, by `SCENES`, `DEBUG` or `SCENES || HARNESS`, an
 
 The tests' project (`ShiftChange.Tests.csproj`): .NET 10, for 1.7, built against
 the Release dll and DevTools into `Tests/Assemblies/`, and loaded only with
-DevTools. Its namespace is `ShiftChange.Tests`. It ships, in `Tests/`, as the
-committed `Tests/Assemblies/ShiftChange.Tests.dll`. Its folders: `Features/`, the
+DevTools. Its namespace is `ShiftChange.Tests`. It is committed as
+`Tests/Assemblies/ShiftChange.Tests.dll`, and held out of the shipped copy. Its folders: `Features/`, the
 tests, one feature (a fixture) to a file; `Framework/`, what they run on; `Kits/`, what they
 set up with; and `Checks/`, the suite's checks of itself.
 

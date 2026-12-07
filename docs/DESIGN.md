@@ -2647,6 +2647,15 @@ release job has no DevTools to build it with. A build is not byte-identical
 from one machine to the next, so it embeds a fingerprint of the sources it was
 built from, and `check-shipped-tests.py` compares that with the checkout's in
 CI and on each staged copy, along with the gate and the root entries.
+
+**Held back again at v1.6.0, until DevTools is on the Workshop.** The gate
+works, but the only way to get DevTools today is to build it, and the test dll
+more than doubled the upload (608 KB at v1.5.5, 1,273 KB staged, 595 KB of it
+the tests). Both packaging steps now leave `Tests/` and `LoadFolders.xml` out,
+and `check-shipped-tests.py --held-back` fails a staged copy that carries
+either. The checkout keeps both, so the play-test link and `run-harness.sh`
+run the tests as before. Shipping them again is a one-line change to each
+packaging step's list, once a player can install DevTools from the Workshop.
 The debug menu's run of every case went with it: it was 1.6's only way to run
 them, and 1.7's DevTools run is the release gate. `check-invariants.py` keeps
 harness files out of the mod's project.
