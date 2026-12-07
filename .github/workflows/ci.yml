@@ -202,10 +202,11 @@ jobs:
         #   which needs Ideology, and the jealous persona weapon case, which
         #   needs Royalty.
         # - mods: every DLC and the five mods the known gaps wait for:
-        #   Rimatomics, Complex Jobs, Common Sense, Pick Up And Haul and
-        #   Outfit Stands Plus, loaded after Harmony and ahead of this mod, so
-        #   no test may skip. steamcmd fetches each mod's current version, so
-        #   an update of theirs can fail this leg with no change here.
+        #   Rimatomics, Complex Jobs, Common Sense, Meme Goddess's Pick Up And
+        #   Haul - Continued and Outfit Stands Plus, loaded after Harmony and
+        #   ahead of this mod, so no test may skip. steamcmd fetches each mod's
+        #   current version, so an update of theirs can fail this leg with no
+        #   change here.
         include:
           - leg: all
             dlcs: all
@@ -215,7 +216,7 @@ jobs:
             minutes: 10
           - leg: mods
             dlcs: all
-            workshop: 1127530465,2069684319,1561769193,1279012058,3545172389
+            workshop: 1127530465,2069684319,1561769193,3526273433,3545172389
             minutes: 20
     # The run waits up to --queue-minutes below for a slot under flybridge's
     # machine cap, then the machine stops itself after --max-minutes. The

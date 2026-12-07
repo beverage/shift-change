@@ -145,7 +145,8 @@ case that tests against that mod and is a known gap without it. It can be given
 more than once; the mod's own dependencies are not followed, so name those too.
 It is not a compatibility run: the rest of the list stays minimal. Four mods
 have cases waiting for them: `khamenman.outfitstandsplus`,
-`avilmask.commonsense`, `mehni.pickupandhaul` and `FrozenSnowFox.ComplexJobs`.
+`avilmask.commonsense`, `memegoddess.pickupandhaul` (Meme Goddess's Pick Up And
+Haul - Continued) and `FrozenSnowFox.ComplexJobs`.
 `--with-after=<packageId>` does the same with the mod loaded after this one.
 That is the order `loadAfter` in About.xml warns against, and a warning is all
 it is: the game loads whatever order the mod list says. So a case that depends

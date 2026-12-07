@@ -594,7 +594,7 @@ cook fetch an ingredient lying outside the kitchen before starting the bill. A
 cook already in uniform now does that fetch in uniform and goes straight back
 to the bill, instead of changing out for the haul and back in for the bill.
 
-**[Pick Up And Haul](https://steamcommunity.com/sharedfiles/filedetails/?id=1279012058)**
+**[Pick Up And Haul - Continued](https://steamcommunity.com/sharedfiles/filedetails/?id=3526273433)**
 works alongside this mod as well. A colonist who hauls out of their work room in
 uniform unloads in it too, and changes back on their next ordinary job, rather
 than walking back to the stand with full pockets to change before unloading.
