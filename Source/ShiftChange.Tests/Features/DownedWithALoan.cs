@@ -317,12 +317,18 @@ namespace ShiftChange.Tests
                 GetUp(scenario, scene, anesthetic);
                 if (ModActive("asunib.rulesofengagement"))
                 {
-                    GameClock.Step(() => pawn.equipment.Primary != null, TakeUpTicks, scene.Hold);
+                    ClockRun run = GameClock.Step(() => pawn.equipment.Primary != null, TakeUpTicks, scene.Hold);
+                    if (!scenario.Check(pawn.equipment.Primary != null,
+                            pawn.LabelShort + " gets up and takes a weapon up (" + run.Ticks + " ticks)"))
+                    {
+                        return;
+                    }
                     scenario.KnownGap(pawn.equipment.Primary == own && issued.Spawned,
                         pawn.LabelShort + " takes their own autopistol up, and the club stays on the ground",
                         "Rules of Engagement sends them back for the weapon that was in their hand, the club");
-                    scenario.Check(issued.Spawned || pawn.equipment.Primary == issued,
-                                "the club is on the ground or in " + pawn.LabelShort + "'s hand, still in the colony");
+                    scenario.Check(InColony(pawn, issued) && InColony(pawn, own),
+                                "the club and the autopistol are each on the ground or with "
+                                + pawn.LabelShort + ", both still in the colony");
                     return;
                 }
                 TakesUp(scenario, scene, own, "their own autopistol");
@@ -361,6 +367,13 @@ namespace ShiftChange.Tests
                 : pawn.LabelShort + " takes " + what + " up; instead their hand holds "
                   + (held == null ? "nothing after " + run.Ticks + " ticks" : held.LabelShort)
                   + ", and their job is " + (pawn.CurJobDef == null ? "none" : pawn.CurJobDef.defName));
+        }
+
+        /// <summary>Whether <paramref name="weapon"/> is on the ground, in the hand or in the pack.</summary>
+        internal static bool InColony(Pawn pawn, ThingWithComps weapon)
+        {
+            return weapon.Spawned || pawn.equipment.Primary == weapon
+                   || pawn.inventory.innerContainer.Contains(weapon);
         }
 
         /// <summary>

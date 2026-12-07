@@ -28,6 +28,8 @@ namespace ShiftChange.Tests
     [TestFixture(TestType.Playing), ExecutionPriority(RunOrder.SaveLoadPriority)]
     [WarningsAllowedFrom(SavingAndLoading.VarietyFrame, SavingAndLoading.StaleReference)]
     [ErrorsAllowedFrom(SavingAndLoading.VarietyFrame, SavingAndLoading.WrongReference)]
+    [WarningsAllowedFrom(SavingAndLoading.TraitsFrame, SavingAndLoading.StaleReference)]
+    [ErrorsAllowedFrom(SavingAndLoading.TraitsFrame, SavingAndLoading.WrongReference)]
     [ErrorsAllowedFrom(SavingAndLoading.OwnLoadFrame, SavingAndLoading.VehicleCacheAbort)]
     internal class SavingAndLoading : FeatureFixture, IWorldGeneration
     {
@@ -46,6 +48,14 @@ namespace ShiftChange.Tests
         /// </summary>
         internal const string VarietyFrame =
             @"VanillaCookingExpandedVariety\.PawnDiet\.ExposeData";
+
+        /// <summary>
+        /// The save code of Vanilla Traits Expanded's game-wide record, which keeps pawns in a set
+        /// it saves by reference. A pawn gone from the game by the time of the save loads as the
+        /// same stale reference, which passes only with this frame on its stack.
+        /// </summary>
+        internal const string TraitsFrame =
+            @"VanillaTraitsExpanded\.TraitsManager\.ExposeData";
 
         /// <summary>
         /// The warnings for a stale pawn or corpse id: it matches nothing, or falls back to

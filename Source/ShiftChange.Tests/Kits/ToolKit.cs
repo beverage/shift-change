@@ -33,6 +33,9 @@ namespace ShiftChange.Tests
         internal const string WeaponHediffsClass = "VEF.Weapons.CompProperties_WeaponHediffs";
 
         internal const string WeaponsPackageId = "VanillaExpanded.VWE";
+
+        /// <summary>How long a work job queued behind a clean may wait: a walk and the clean.</summary>
+        internal const int QueuedJobTicks = 1250;
         internal const string SidearmsPackageId = "PeteTimesSix.SimpleSidearms";
         internal const string MedievalOverhaulPackageId = "DankPyon.Medieval.Overhaul";
 
@@ -193,13 +196,24 @@ namespace ShiftChange.Tests
         /// Starts a real work job from <paramref name="giver"/> and steps the clock to its working
         /// step, where Simple Sidearms draws a tool. False, with the job the colonist is on
         /// instead, when the job never got there.
+        ///
+        /// <para>Common Sense's "clean before work" can turn the start into a clean queued ahead
+        /// of the job, with the job behind it, so a job that went to the queue is stepped until
+        /// it leaves the queue, which a real clean of the filth by the target can take a while
+        /// to do. Jobs are pooled, so the wait is on the queue and not on the job.</para>
         /// </summary>
         internal static bool StartWork(Scenario scenario, Scene scene, Job job, WorkGiverDef giver)
         {
             Pawn pawn = scene.Colonist;
+            JobDef def = job.def;
             job.workGiverDef = giver;
             pawn.jobs.StartJob(job, JobCondition.InterruptForced, null,
                 resumeCurJobAfterwards: false, cancelBusyStances: true, null, JobTag.MiscWork);
+            if (pawn.CurJob != job && pawn.jobs.jobQueue.Any(queued => queued.job == job))
+            {
+                GameClock.Step(() => !pawn.jobs.jobQueue.Any(queued => queued.job == job),
+                    QueuedJobTicks, scene.Hold);
+            }
             JobDriver driver = pawn.jobs.curDriver;
             if (driver != null && driver.ActiveSkill == null)
             {
@@ -207,7 +221,7 @@ namespace ShiftChange.Tests
             }
             bool working = driver != null && pawn.jobs.curDriver == driver && driver.ActiveSkill != null;
             // Some jobs have no label (Mine is one), so the defName stands in.
-            string started = pawn.LabelShort + " starts " + (job.def.label.NullOrEmpty() ? job.def.defName : job.def.label)
+            string started = pawn.LabelShort + " starts " + (def.label.NullOrEmpty() ? def.defName : def.label)
                              + " and reaches the working step";
             return scenario.Check(working, working
                 ? started

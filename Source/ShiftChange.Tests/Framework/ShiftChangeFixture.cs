@@ -13,6 +13,8 @@ namespace ShiftChange.Tests
     [WarningsAllowedFrom(ShiftChangeFixture.ImmersiveFilterFrame, ShiftChangeFixture.EngineStub)]
     [ErrorsAllowedFrom(ShiftChangeFixture.EngineCallFrame, ShiftChangeFixture.ImmersiveFilterNoWorld)]
     [WarningsAllowedFrom(ShiftChangeFixture.MemeTraitFrame, ShiftChangeFixture.TraitAlreadyHeld)]
+    [WarningsAllowedFrom(ShiftChangeFixture.MvcfRemoveVerbFrame, ShiftChangeFixture.MvcfVerbNotFound)]
+    [ErrorsAllowedFrom(ShiftChangeFixture.DeityNameFrame, ShiftChangeFixture.NoNewName)]
     internal abstract class ShiftChangeFixture
     {
         /// <summary>
@@ -63,5 +65,24 @@ namespace ShiftChange.Tests
 
         /// <summary>The game's warning when a pawn is given a trait it has.</summary>
         internal const string TraitAlreadyHeld = @"^[^\n]* already has trait [\w-]+$";
+
+        /// <summary>
+        /// Multi Verb Combat Framework dropping a weapon's verbs as it leaves a hand, after the
+        /// engine moves it into a container. When a stand settles a borrower who is off every
+        /// map, it finds no such verb in its list and says so.
+        /// </summary>
+        internal const string MvcfRemoveVerbFrame = @"MVCF\.VerbManager\.RemoveVerb\(";
+
+        /// <summary>Its note that the verb it was asked to drop is not in its list.</summary>
+        internal const string MvcfVerbNotFound = @"^\[MVCF\] Not found: ";
+
+        /// <summary>
+        /// Ideology naming a deity as a world's ideoligions are made. On a full mod list the name
+        /// generator sometimes finds no name its check accepts, and says so.
+        /// </summary>
+        internal const string DeityNameFrame = @"RimWorld\.IdeoFoundation_Deity\.FillDeity\(";
+
+        /// <summary>The name generator's error when every name it tried was refused.</summary>
+        internal const string NoNewName = @"^Could not get new name \(first rule pack: ";
     }
 }

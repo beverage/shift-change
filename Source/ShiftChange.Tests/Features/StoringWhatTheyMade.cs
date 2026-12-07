@@ -666,7 +666,12 @@ namespace ShiftChange.Tests
             scenario.Check(scene.Comp.OnShift, name + " is still on shift");
         }
 
-        /// <summary>The change at the stand started, the stack is down and the haul waits behind it.</summary>
+        /// <summary>
+        /// The change at the stand started, the stack is down and the haul waits behind it. With
+        /// Meme Goddess's Pick Up And Haul the stack goes into the pack instead: its "stash
+        /// instead of drop on new job", on by default, rewrites the drop as a job starts, and its
+        /// own unload stores the pack later.
+        /// </summary>
         internal static void ChangedBackFirst(Scenario scenario, Scene scene, BillStage stage)
         {
             Pawn pawn = scene.Colonist;
@@ -676,8 +681,16 @@ namespace ShiftChange.Tests
                         name + " goes to the stand to change back first (" + Doing(pawn) + ")");
             scenario.Check(queue.Count > 0 && queue[0].job.def == JobDefOf.HaulToCell,
                         "with storing what they made waiting behind the change");
-            scenario.Check(pawn.carryTracker.CarriedThing == null
-                        && scene.Map.listerThings.ThingsOfDef(stage.Blocks).Count > 0,
+            bool down = scene.Map.listerThings.ThingsOfDef(stage.Blocks).Count > 0;
+            if (!down && ModActive("memegoddess.pickupandhaul"))
+            {
+                scenario.Check(pawn.carryTracker.CarriedThing == null
+                            && pawn.inventory.innerContainer.TotalStackCountOfDef(stage.Blocks) > 0,
+                            "and the granite blocks in " + name + "'s pack, which Pick Up And Haul "
+                            + "stashes them in as a job starts, to be stored in their own clothes");
+                return;
+            }
+            scenario.Check(pawn.carryTracker.CarriedThing == null && down,
                         "and the granite blocks set down, to be fetched in their own clothes");
         }
 
