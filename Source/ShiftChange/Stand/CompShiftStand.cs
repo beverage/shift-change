@@ -275,10 +275,11 @@ namespace ShiftChange
             {
                 // Minified: MinifyUtility.MakeMinified despawns with Vanish, which keeps
                 // the contents too, so the ledger rides along in the box, for the same
-                // reason. The forced flags come off now, since the box may never be set
-                // down: if it is destroyed, OnShiftStandFor drops the stand without
-                // releasing it, and a forced uniform with no ledger is stuck. The borrower
-                // is still on shift while boxed, so the wardrobe optimizer stays paused.
+                // reason. The forced flags come off now: OnShiftStands is not saved, and
+                // a boxed stand does not spawn to rejoin it, so after a load the borrower
+                // is off the registry until the box is set down, if it ever is, and a
+                // forced uniform no registered stand holds is stuck. Until a load, the
+                // borrower is still on shift, so the wardrobe optimizer stays paused.
                 UnforceIssued(borrower);
                 return;
             }
