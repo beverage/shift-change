@@ -58,9 +58,11 @@
   </PropertyGroup>
 
   <!-- DevTools from the game's local Mods folder, where run-harness.sh finds it:
-       in the game folder on Windows and Linux, beside RimWorld.app on a Mac. -->
+       in the game folder on Windows and Linux; on a Mac inside RimWorld.app from
+       1.7.5031, beside it before. -->
   <PropertyGroup Condition="'$(DevToolsDll)' == '' AND '$(GameDir)' != ''">
     <DevToolsDll Condition="Exists('$(GameDir)Mods/DevTools/1.7/Assemblies/DevTools.dll')">$(GameDir)Mods/DevTools/1.7/Assemblies/DevTools.dll</DevToolsDll>
+    <DevToolsDll Condition="'$(DevToolsDll)' == '' AND Exists('$(GameDir)../../Mods/DevTools/1.7/Assemblies/DevTools.dll')">$(GameDir)../../Mods/DevTools/1.7/Assemblies/DevTools.dll</DevToolsDll>
     <DevToolsDll Condition="'$(DevToolsDll)' == '' AND Exists('$(GameDir)../../../Mods/DevTools/1.7/Assemblies/DevTools.dll')">$(GameDir)../../../Mods/DevTools/1.7/Assemblies/DevTools.dll</DevToolsDll>
   </PropertyGroup>
 
