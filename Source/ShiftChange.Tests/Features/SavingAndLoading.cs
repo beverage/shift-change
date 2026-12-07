@@ -28,6 +28,8 @@ namespace ShiftChange.Tests
     [TestFixture(TestType.Playing), ExecutionPriority(RunOrder.SaveLoadPriority)]
     [WarningsAllowedFrom(SavingAndLoading.VarietyFrame, SavingAndLoading.StaleReference)]
     [ErrorsAllowedFrom(SavingAndLoading.VarietyFrame, SavingAndLoading.WrongReference)]
+    [WarningsAllowedFrom(SavingAndLoading.TraitsFrame, SavingAndLoading.StaleReference)]
+    [ErrorsAllowedFrom(SavingAndLoading.TraitsFrame, SavingAndLoading.WrongReference)]
     [ErrorsAllowedFrom(SavingAndLoading.OwnLoadFrame, SavingAndLoading.VehicleCacheAbort)]
     internal class SavingAndLoading : FeatureFixture, IWorldGeneration
     {
@@ -46,6 +48,14 @@ namespace ShiftChange.Tests
         /// </summary>
         internal const string VarietyFrame =
             @"VanillaCookingExpandedVariety\.PawnDiet\.ExposeData";
+
+        /// <summary>
+        /// The save code of Vanilla Traits Expanded's game-wide record, which keeps pawns in a set
+        /// it saves by reference. A pawn gone from the game by the time of the save loads as the
+        /// same stale reference, which passes only with this frame on its stack.
+        /// </summary>
+        internal const string TraitsFrame =
+            @"VanillaTraitsExpanded\.TraitsManager\.ExposeData";
 
         /// <summary>
         /// The warnings for a stale pawn or corpse id: it matches nothing, or falls back to
@@ -775,6 +785,111 @@ namespace ShiftChange.Tests
                             "the second came back with its allowed area gone, still under the name \"Shift test gone\"");
                 scenario.Check(!unbound.Covers(lostCell, loadedLost.Map),
                             "and serves nothing, not even its own cell");
+            }
+        }
+
+        /// <summary>
+        /// Saves in the middle of a weapon loan, loads it, and checks that the stand's two
+        /// references came back to the same two weapons, its club in the colonist's hand and their
+        /// own autopistol in their pack. Then the loaded colonist changes back through the real
+        /// driver, since a reference that resolved to the wrong thing would pass a look at the
+        /// stand's record and fail only on the way home.
+        ///
+        /// <para>The stand holds a weapon and no clothes, so the weapon references are all that
+        /// keeps it on shift across the load. Its weapon rows go off before the save: a new stand
+        /// starts with them on, so finding them off after the load can only come from the save,
+        /// which is how a stand built before stands lent weapons keeps its settings.</para>
+        /// </summary>
+        [Test]
+        [TestDescription("a save in the middle of a weapon loan keeps both weapons where they were, "
+                         + "and the loan still ends")]
+        internal IEnumerator ASaveMidLoanKeepsBothWeapons()
+        {
+            return Unstaged(Body);
+
+            void Body(Scenario scenario)
+            {
+                Map map = Find.CurrentMap;
+                if (map == null || !TryFindPad(map, out IntVec3 origin))
+                {
+                    CannotStage(scenario, "the loaded map has a clear pad to set the stand up on");
+                    return;
+                }
+                Scene scene = WeaponKit.ArmedOnly(map, new CellRect(origin.x, origin.z, PadSize, PadSize));
+                if (scene == null)
+                {
+                    scenario.Check(false, "a stand holding a club and a colonist beside it could be set up");
+                    return;
+                }
+                scenario.Note(WeaponKit.ArmedOnlySays);
+                string name = scene.Colonist.LabelShort;
+                if (!WeaponKit.Lend(scenario, scene, out ThingWithComps issued, out ThingWithComps own))
+                {
+                    return;
+                }
+                scenario.Check(scene.Comp.issuedWeapon == issued && scene.Comp.ownWeapon == own,
+                            "the stand records the club it lent and the autopistol " + name + " put away");
+                scene.OutfitStand.GetStoreSettings().filter.SetAllow(ThingCategoryDefOf.Weapons, allow: false);
+                scenario.Note("the stand's weapon rows are switched off, which a new stand starts with on");
+
+                // Captured before the load: afterwards these objects belong to a disposed game.
+                IntVec3 standCell = scene.OutfitStand.Position;
+                int colonistID = scene.Colonist.thingIDNumber;
+                string issuedLoadID = issued.GetUniqueLoadID();
+                string ownLoadID = own.GetUniqueLoadID();
+
+                if (!TrySave(scenario, LoanSaveName, out string savePath))
+                {
+                    return;
+                }
+                string saved = File.ReadAllText(savePath);
+                scenario.Check(NodeContains(saved, IssuedWeaponKey, issuedLoadID),
+                            "the save names the club under " + IssuedWeaponKey);
+                scenario.Check(NodeContains(saved, OwnWeaponKey, ownLoadID),
+                            "and the autopistol under " + OwnWeaponKey);
+
+                Load(LoanSaveName);
+                scenario.Note("the game is loaded from " + LoanSaveName);
+                scenario.Check(!Logged(UnconsumedWarning),
+                            "the load resolved every reference it read: the log has no warning of any left over");
+
+                Building_OutfitStand loaded = FindStand(standCell);
+                if (loaded == null)
+                {
+                    MissingStand(scenario, "the stand is back at " + standCell + " after loading");
+                    return;
+                }
+                CompShiftStand ledger = loaded.TryGetComp<CompShiftStand>();
+                Pawn pawn = ledger?.Borrower;
+                if (!scenario.Check(pawn != null && pawn.thingIDNumber == colonistID,
+                                 "the loaded stand still lends to " + name))
+                {
+                    return;
+                }
+                ThingWithComps loadedIssued = ledger.issuedWeapon;
+                ThingWithComps loadedOwn = ledger.ownWeapon;
+                ThingFilter filter = loaded.GetStoreSettings().filter;
+                scenario.Check(ledger.OnShift, "the stand's shift is still on");
+                scenario.Check(!WeaponKit.WeaponRows().Any(row => filter.Allows(row)),
+                            "its weapon rows are still off, as it saved them");
+                scenario.Check(loadedIssued != null && loadedIssued.GetUniqueLoadID() == issuedLoadID
+                                && pawn.equipment.Primary == loadedIssued,
+                            "the club the stand records is the one in " + name + "'s hand");
+                scenario.Check(loadedOwn != null && loadedOwn.GetUniqueLoadID() == ownLoadID
+                                && pawn.inventory.innerContainer.Contains(loadedOwn),
+                            "and the autopistol it records is the one in their pack");
+                scenario.Check(CompShiftStand.OnShiftStandFor(pawn) == ledger,
+                            "the load put the loan back in " + name + "'s name");
+                if (loadedIssued == null || loadedOwn == null)
+                {
+                    return;
+                }
+
+                Scene home = new Scene { Map = loaded.Map, OutfitStand = loaded, Colonist = pawn, Comp = ledger };
+                scenario.Check(SwapNow(scenario, home), name + " changes back after the load");
+                scenario.Check(loaded.HeldWeapon == loadedIssued, "the club went back to the stand");
+                scenario.Check(pawn.equipment.Primary == loadedOwn, "the autopistol came out of their pack");
+                scenario.Check(!ledger.OnShift, "and the stand's record is cleared");
             }
         }
 

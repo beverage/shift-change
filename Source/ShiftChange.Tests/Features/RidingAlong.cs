@@ -575,7 +575,7 @@ namespace ShiftChange.Tests
 
             void Body(Scene scene, Scenario scenario)
             {
-                if (!ModsConfig.IsActive("avilmask.CommonSense"))
+                if (!ModActive("avilmask.CommonSense"))
                 {
                     scenario.KnownGap(false, "Common Sense's haul of an ingredient ahead of a bill keeps a cook in uniform",
                         "Common Sense is not on this mod list; --with=avilmask.commonsense loads it");
@@ -611,7 +611,10 @@ namespace ShiftChange.Tests
                 // outside, and a stockpile just outside the door, nearer the cook than the stove
                 // is, which is Common Sense's own condition for queueing the haul at all.
                 IntVec3 stoveAt = scene.OutfitStand.Position + new IntVec3(2, 0, 3);
-                Building_WorkTable stove = DebugTools_Fixtures.Spawn(map, stoveDef, null, stoveAt, Rot4.North)
+                // A mod can make the stove stuffable, and a stuffable def spawned with no stuff
+                // logs an error.
+                ThingDef stoveStuff = stoveDef.MadeFromStuff ? GenStuff.DefaultStuffFor(stoveDef) : null;
+                Building_WorkTable stove = DebugTools_Fixtures.Spawn(map, stoveDef, stoveStuff, stoveAt, Rot4.North)
                     as Building_WorkTable;
                 if (stove == null)
                 {
@@ -708,7 +711,7 @@ namespace ShiftChange.Tests
                 if (unload == null || toInventory == null || theirGiver == null)
                 {
                     scenario.KnownGap(false, "Pick Up And Haul's next steps keep a colonist in uniform",
-                        "Pick Up And Haul is not on this mod list; --with=mehni.pickupandhaul loads it");
+                        "Pick Up And Haul is not on this mod list; --with=memegoddess.pickupandhaul loads it");
                     return;
                 }
                 WorkTypeDef cooking = WorkType("Cooking");

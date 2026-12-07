@@ -233,6 +233,18 @@ namespace ShiftChange
                     }
                     return false;
                 }
+                // Taking the weapon on loan back up, after a downing dropped it, is part of the
+                // loan. A change back first would close the loan with the weapon on the ground,
+                // and the fetch queued behind it would then make the stand's weapon their own.
+                if (FetchesLentWeapon(job, onShift))
+                {
+                    if (Verbose)
+                    {
+                        Log.Message($"[ShiftChange] {pawn.LabelShort} keeps the outfit on to take " +
+                                    $"{onShift.parent.LabelShort}'s weapon back up");
+                    }
+                    return false;
+                }
                 return ReturnTrip(job, tag, c, pawn, tracker, onShift, target, map);
             }
 
@@ -339,6 +351,26 @@ namespace ShiftChange
             // recreation class, not the kind, so VisitSickPawn, which is Work, is read B-first.
             return c.RecreationJob ? JoyTargetPlace(job, map) : TargetPlace(job, map);
         }
+
+        /// <summary>
+        /// Whether <paramref name="job"/> equips the weapon <paramref name="onShift"/> has lent
+        /// the pawn. Vanilla gives that job to a colonist who gets up where they went down, for
+        /// the weapon that fell from their hand (<c>JobGiver_PickupDroppedWeapon</c>). Rules of
+        /// Engagement gives its own job for the same weapon, ahead of vanilla's: it notes the
+        /// weapon a downing drops from the hand and sends the pawn back for it once they are up
+        /// (<see cref="RetrieveDroppedWeaponJob"/>, targetA the weapon, equipped into the hand).
+        /// </summary>
+        internal static bool FetchesLentWeapon(Job job, CompShiftStand onShift)
+        {
+            return onShift.issuedWeapon != null && job.targetA.Thing == onShift.issuedWeapon
+                   && (job.def == JobDefOf.Equip || job.def?.defName == RetrieveDroppedWeaponJob);
+        }
+
+        /// <summary>
+        /// Rules of Engagement's JobDef for taking a dropped weapon back up. Matched by name, so
+        /// nothing here depends on the mod being loaded.
+        /// </summary>
+        internal const string RetrieveDroppedWeaponJob = "ASA_RetrieveOffHand";
 
         /// <summary>Change the on-shift pawn back first, or let the uniform ride along.</summary>
         internal static bool ReturnTrip(Job job, JobTag? tag, JobClass c, Pawn pawn, Pawn_JobTracker tracker,
