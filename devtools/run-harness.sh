@@ -189,7 +189,10 @@ BIN="$APP/Contents/MacOS/RimWorld"
 [ -x "$BIN" ] \
   || die "no RimWorld 1.7 binary in $APP. DevTools runs on 1.7 only; set RIMWORLD_APP
        to its RimWorld.app."
-MODS_DIR="$GAME_DIR/Mods"
+# Data, Mods and Version.txt sit inside the app from 1.7.5031 (2026-12-06), beside it before.
+DATA_DIR="$GAME_DIR"
+if [ -f "$APP/Version.txt" ]; then DATA_DIR="$APP"; fi
+MODS_DIR="$DATA_DIR/Mods"
 LOG="$TESTHOME/Library/Application Support/Ludeon Studios/RimWorld by Ludeon Studios/Logs/Player.log"
 TESTLOG="$TESTHOME/Library/Application Support/ludeon.rimworld/Test.log"
 
@@ -439,12 +442,12 @@ if "smashphil.devtools" not in ids:
 PY
   printf 'mod list: plus DevTools, ahead of this mod\n'
 else
-  if [ -f "$GAME_DIR/Version.txt" ]
+  if [ -f "$DATA_DIR/Version.txt" ]
   then
-    version="  <version>$(head -n 1 "$GAME_DIR/Version.txt" | tr -d '\r\n')</version>"
+    version="  <version>$(head -n 1 "$DATA_DIR/Version.txt" | tr -d '\r\n')</version>"
   else
     version="$(grep -m1 '<version>' "$LIVE_CONFIG" 2>/dev/null)" \
-      || die "no Version.txt in $GAME_DIR and no version in $LIVE_CONFIG to stamp the mod list with"
+      || die "no Version.txt in $DATA_DIR and no version in $LIVE_CONFIG to stamp the mod list with"
   fi
   {
     printf '<?xml version="1.0" ?>\n<ModsConfigData>\n'
