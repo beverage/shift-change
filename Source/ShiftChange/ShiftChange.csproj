@@ -126,15 +126,34 @@
 
   <!-- Hot reload (ECR, Zetrith's EditCompileReload) — DEV ONLY. Debug builds
        instrument the assembly and watch for recompiles, so a layout tweak
-       shows in the running game without a restart; Release never references
-       any of it. The library must sit beside our dll at runtime, hence the
-       Debug-only copy override (the global default is false because
-       Assemblies/ must ship only our dll — Krafs/Harmony stay excluded
-       regardless). -->
-  <ItemGroup Condition="'$(Configuration)' == 'Debug'">
-    <PackageReference Include="EditCompileReload" Version="1.0.2" />
-    <PackageReference Include="EditCompileReload.CompilerPlugin" Version="1.0.2" PrivateAssets="all" />
+       shows in the running game without a restart. The library must sit
+       beside our dll at runtime, hence the Debug-only copy override (the
+       global default is false because Assemblies/ must ship only our dll —
+       Krafs/Harmony stay excluded regardless).
+
+       Both packages are restored the same way in every configuration, since
+       NuGet restores once for all of them (a PackageReference condition may
+       use only TargetFramework), and C# Dev Kit loads the project as Debug
+       from whatever the last build restored. What reaches a build is gated
+       here instead:
+         - compile: no package assets, for the library or its dependencies.
+           MonoMod.Backports, one of them, carries its own
+           DefaultInterpolatedStringHandler, and every interpolated string
+           would bind to it. Debug compiles against the library's own dll.
+         - runtime: copied beside our dll by the Debug-only override below.
+         - build: the plugin's files instrument the dll after every build,
+           so they are imported here, in Debug alone. -->
+  <ItemGroup>
+    <PackageReference Include="EditCompileReload" Version="1.0.2" ExcludeAssets="compile" GeneratePathProperty="true" />
+    <PackageReference Include="EditCompileReload.CompilerPlugin" Version="1.0.2" PrivateAssets="all" ExcludeAssets="build" GeneratePathProperty="true" />
   </ItemGroup>
+  <ItemGroup Condition="'$(Configuration)' == 'Debug'">
+    <Reference Include="$(PkgEditCompileReload)/lib/net472/EditCompileReload.dll">
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+  <Import Project="$(PkgEditCompileReload_CompilerPlugin)/build/EditCompileReload.CompilerPlugin.props" Condition="'$(Configuration)' == 'Debug' AND Exists('$(PkgEditCompileReload_CompilerPlugin)/build/EditCompileReload.CompilerPlugin.props')" />
+  <Import Project="$(PkgEditCompileReload_CompilerPlugin)/build/EditCompileReload.CompilerPlugin.targets" Condition="'$(Configuration)' == 'Debug' AND Exists('$(PkgEditCompileReload_CompilerPlugin)/build/EditCompileReload.CompilerPlugin.targets')" />
   <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
