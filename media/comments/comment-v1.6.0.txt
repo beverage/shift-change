@@ -1,0 +1,15 @@
+v1.6.0 update:
+
+New: stands hand out a weapon. The stand's weapon goes in the colonist's hand and their own goes in their pack, and changing back reverses it. Modded tools work too, with no list and no setting.
+
+Drafting draws the colonist's own weapon, and undrafting puts the stand's back in their hand.
+
+A stand already holding a weapon starts handing it out. To keep one on display, set the stand to "Not used for shift changes". A persona weapon on a stand goes only to the colonist bonded to it.
+
+New stands start with the top six rows of their Weapons list on, so ticking a weapon is enough to stock one.
+
+Fixed: with Complex Jobs, barn stands now cover Nurse and Surgeon. With Rimatomics, a stand notices its room's new role at once.
+
+Fixed: a stand destroyed in its box now lets its borrower go.
+
+A stand holding no weapon leaves the colonist's hand alone.

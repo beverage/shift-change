@@ -7,6 +7,8 @@ posted on the Steam Workshop for that version, sorted into Added, Changed, Remov
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-07
+
 ### Added
 
 - Stands now hand out a weapon. The stand's weapon goes in the colonist's hand and whatever they
@@ -16,6 +18,11 @@ posted on the Steam Workshop for that version, sorted into Added, Changed, Remov
   undrafting swaps them back. They keep the uniform on either way. A colonist with no weapon of
   their own fights with the stand's.
 - The stand's inspect pane names the weapon out on loan and who has it.
+- A loan cut short leaves both weapons in the colony. A destroyed stand's weapon stays in the
+  colonist's pack as an ordinary item. A colonist downed while borrowing drops both weapons beside
+  them, and on getting up where they fell picks up the one that was in their hand; a stand's goes
+  back when they change back. If they were drafted when they fell, or carried to bed, the stand's
+  weapon stays on the ground for you to put back.
 
 ### Changed
 
@@ -802,7 +809,8 @@ The first release. It needs Odyssey, for the outfit stand, and Harmony.
 - A Change back button on any colonist in uniform takes them out of it at once.
 - One setting, Unassigned stands are shared, on by default.
 
-[Unreleased]: https://github.com/beverage/shift-change/compare/v1.5.5...HEAD
+[Unreleased]: https://github.com/beverage/shift-change/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/beverage/shift-change/compare/v1.5.5...v1.6.0
 [1.5.5]: https://github.com/beverage/shift-change/compare/v1.5.4...v1.5.5
 [1.5.4]: https://github.com/beverage/shift-change/compare/v1.5.3...v1.5.4
 [1.5.3]: https://github.com/beverage/shift-change/compare/v1.5.2...v1.5.3
