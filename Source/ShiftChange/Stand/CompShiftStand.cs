@@ -273,12 +273,12 @@ namespace ShiftChange
             }
             if (mode == DestroyMode.Vanish)
             {
-                // Minified: MinifyUtility.MakeMinified despawns with Vanish, which
-                // keeps the contents too, so the ledger rides along in the box, for the
-                // same reason. Only
-                // the forced flags come off, since the box may never be set down. If the
-                // optimizer then takes the uniform off in transit, PlanUndress returns
-                // only what the pawn still wears.
+                // Minified: MinifyUtility.MakeMinified despawns with Vanish, which keeps
+                // the contents too, so the ledger rides along in the box, for the same
+                // reason. The forced flags come off now, since the box may never be set
+                // down: if it is destroyed, OnShiftStandFor drops the stand without
+                // releasing it, and a forced uniform with no ledger is stuck. The borrower
+                // is still on shift while boxed, so the wardrobe optimizer stays paused.
                 UnforceIssued(borrower);
                 return;
             }
@@ -361,8 +361,8 @@ namespace ShiftChange
         }
 
         /// <summary>The reverse of <see cref="UnforceIssued"/>, again only for garments the
-        /// holder still wears: the optimizer may have taken one off while the stand was
-        /// boxed.</summary>
+        /// holder still wears: one may have been taken off or destroyed while the stand
+        /// was boxed.</summary>
         internal void ForceIssued(Pawn holder)
         {
             if (holder == null)
