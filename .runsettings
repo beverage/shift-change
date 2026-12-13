@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings for dotnet test on Source/ShiftChange.Tests. DevTools' test adapter
+     starts the game named by the RIMWORLD_EXE environment variable with Shift
+     Change's package id, and takes the results back over a local connection.
+     Point RIMWORLD_EXE at devtools/test-game.sh, which starts an isolated game
+     with DevTools and this mod active. -->
+<RunSettings>
+  <TestRunParameters>
+    <Parameter name="DevTools.PackageId" value="MrBeverage.ShiftChange" />
+    <Parameter name="DevTools.RimWorldExePath" value="%RIMWORLD_EXE%" />
+    <!-- Windowed, Minimized, NoWindow, Headless. The tests need NoWindow or a
+         window: a headless game never runs the autosave a save case waits for. -->
+    <Parameter name="DevTools.WindowMode" value="NoWindow" />
+    <!-- false lists the tests from the dll alone; true starts the game to
+         refresh DevTools' list whenever the mod list changes -->
+    <Parameter name="DevTools.AutoRecacheOnBuild" value="false" />
+  </TestRunParameters>
+</RunSettings>

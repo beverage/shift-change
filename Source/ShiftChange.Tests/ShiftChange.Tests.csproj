@@ -23,6 +23,16 @@
        pass -p:DevToolsDll=<path>/DevTools.dll. devtools/run-harness.sh does
        both builds and runs the tests in a game.
 
+       dotnet test also runs them in a game, through DevTools' test adapter:
+
+         RIMWORLD_EXE="$PWD/devtools/test-game.sh" dotnet test Source/ShiftChange.Tests/ShiftChange.Tests.csproj -c Release
+
+       The mod root's .runsettings names the package and starts RIMWORLD_EXE
+       with no window; devtools/test-game.sh gives that game the same isolated
+       setup run-harness.sh does. The adapter, DevTools.TestAdapter.dll, comes
+       from DevToolsAdapterDir, by default the folder DevToolsDll is in, and
+       must be built from the same DevTools commit as that dll.
+
        Game references, two modes, as in ../ShiftChange. A machine with
        RimWorld 1.7 installed compiles against the game's own assemblies, from
        GameDir, the folder holding Assembly-CSharp.dll (on a Mac,
@@ -41,6 +51,7 @@
     <!-- The fixture primitives below are shared with the mod's SCENES-only
          stage builders and guarded by SCENES || HARNESS. -->
     <DefineConstants>$(DefineConstants);HARNESS</DefineConstants>
+    <RunSettingsFilePath>$(MSBuildThisFileDirectory)../../.runsettings</RunSettingsFilePath>
 
     <OutputPath>bin/$(Configuration)/</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
@@ -93,6 +104,16 @@
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(TestsDir)" SkipUnchangedFiles="true" />
   </Target>
 
+  <!-- DevTools' test adapter goes into bin/ and never into TestsDir: dotnet
+       test loads adapters only from the test dll's own folder, and the game
+       must not load it, since its types need the test platform's dlls. -->
+  <PropertyGroup>
+    <DevToolsAdapterDir Condition="'$(DevToolsAdapterDir)' == '' AND '$(DevToolsDll)' != ''">$([System.IO.Path]::GetDirectoryName('$(DevToolsDll)'))/</DevToolsAdapterDir>
+  </PropertyGroup>
+  <Target Name="CopyDevToolsAdapter" AfterTargets="Build" Condition="'$(DevToolsAdapterDir)' != '' AND Exists('$(DevToolsAdapterDir)DevTools.TestAdapter.dll')">
+    <Copy SourceFiles="$(DevToolsAdapterDir)DevTools.TestAdapter.dll;$(DevToolsAdapterDir)Mono.Cecil.dll" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
+
   <!-- The fingerprint of the sources this dll is built from, as an
        [AssemblyMetadata], so check-shipped-tests.py can tell a committed dll
        built from older sources: a build is not byte-identical from one
@@ -127,6 +148,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Marks this as a test project, so dotnet test runs it instead of
+         skipping it. The build adds a generated entry point and no new
+         references. -->
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.10.1" />
     <!-- Harmony ships as its own mod (brrainz.harmony). -->
     <PackageReference Include="Lib.Harmony" Version="2.*" ExcludeAssets="runtime" />
     <Reference Include="DevTools" HintPath="$(DevToolsDll)" Private="false" />
