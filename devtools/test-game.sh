@@ -19,15 +19,20 @@
 #   HARNESS_ALONGSIDE=1               start beside a RimWorld already running
 #   RIMWORLD_APP=<path>/RimWorld.app  another 1.7 install, such as a lab copy
 #
-# It does not build anything: dotnet test builds the tests, against the mod's
-# dll as it is in Assemblies/, so build the mod first after changing it.
+# It builds nothing: dotnet test builds the mod and the tests before it starts
+# this (ShiftChange.Tests.csproj, BuildShiftChangeFirst).
 #
-# A setup failure is reported to the adapter as one failed test, named
-# GameSetup, carrying the reason: a refusal through die, and any other exit
-# before the game starts through the EXIT trap. Without that the adapter would
-# wait for a game that never started. A successful exec replaces this script,
-# so the trap never runs once the game is up. The message is DevTools' TestMessage, one line of
-# JSON per result and one to end the session, as DevTools' TcpBridge writes it.
+# The adapter waits on one connection with no time limit, so nothing here may
+# end without telling it. A setup failure is reported as one failed test,
+# GameSetup, carrying the reason: a refusal through die, any other exit before
+# the game starts through the EXIT trap. Once the game is starting, the game
+# talks to devtools/test-relay.py, which passes its results on, and a watchdog
+# applies run-harness.sh's rules (test-env.sh's te_watch_game): a game that
+# stalls before RimWorld's startup, loses DevTools' test runner, or passes the
+# ceiling is stopped. Either way, a game that stops before DevTools reports the
+# end of the run comes back as one failed test, GameRun, with the reason, and
+# dotnet test ends. The messages are DevTools' TestMessage, one line of JSON
+# per result and one to end the session.
 #
 # The game's own output goes to dist/testdata-dotnet/stdout.log and
 # stderr.log, its log to dist/testhome-dotnet/.../Player.log, and DevTools'
@@ -53,10 +58,25 @@ do
   prev="$arg"
 done
 
-# Sends the reason to the adapter as a failed test, then ends the session.
+# The dll dotnet test is running, so a GameSetup or GameRun result is counted
+# with the others: the adapter names it nowhere, and dotnet test builds it into
+# bin/<configuration>/, so the newest one there.
+SOURCE="$(/bin/ls -t "$REPO"/Source/ShiftChange.Tests/bin/*/ShiftChange.Tests.dll 2>/dev/null | head -n 1 || true)"
+[ -n "$SOURCE" ] || SOURCE="$REPO/Tests/Assemblies/ShiftChange.Tests.dll"
+VERDICT="$TESTDATA/run.verdict"
+RELAY_UP=0
+
+# Sends the reason to the adapter as a failed test, then ends the session. Once
+# the relay holds the adapter's connection, the reason goes to it instead.
 report_failure() {
+  if [ "$RELAY_UP" = 1 ]
+  then
+    printf 'GameSetup\tdevtools/test-game.sh did not start the game: %s\n' "$1" > "$VERDICT.tmp"
+    mv -f "$VERDICT.tmp" "$VERDICT"
+    return 0
+  fi
   [ -n "$PORT" ] && [ -n "$SESSION" ] || return 0
-  python3 -I - "$PORT" "$SESSION" "$1" "$REPO/Tests/Assemblies/ShiftChange.Tests.dll" <<'PY' || true
+  python3 -I - "$PORT" "$SESSION" "$1" "$SOURCE" <<'PY' || true
 import json, socket, sys
 
 port, session, reason, source = sys.argv[1:5]
@@ -110,6 +130,64 @@ te_check_load_path
 te_write_mods_config >/dev/null
 te_write_prefs >/dev/null
 te_prepare_home
+
+# Writes the reason the game stopped, for the relay, then stops it. A game that
+# exits by itself has a reason only if it crashed. It runs without set -e, so
+# no failing command can end it quietly and leave the game unwatched.
+watchdog() {
+  set +e
+  te_watch_game "$GAME_PID"
+  local reason=""
+  case "$WATCH_VERDICT" in
+    log-cap) reason="RimWorld stopped logging at its message cap, ${WATCH_ELAPSED}s in, which is what a mod throwing every frame does; the game was stopped.
+$WATCH_EVIDENCE" ;;
+    startup-stall) reason="the game stalled before RimWorld started (log silent ${WATCH_QUIET}s, ${WATCH_ELAPSED}s in) and was stopped.
+$WATCH_EVIDENCE" ;;
+    runner-died) reason="DevTools' test runner died on an exception, ${WATCH_ELAPSED}s in, and would never have quit the game; it was stopped. The game wrote it to stderr only:
+$(coroutine_errors)" ;;
+    timeout) reason="the run passed its ${TIMEOUT}s ceiling and the game was stopped." ;;
+    exited)
+      if grep -q "Native Crash Reporting" "$LOG" 2>/dev/null
+      then
+        reason="the game crashed (native)."
+      fi ;;
+  esac
+  [ -n "$reason" ] || return 0
+  printf 'GameRun\t%s\nPlayer.log: %s\nstderr: %s\n' "$reason" "$LOG" "$TESTDATA/stderr.log" > "$VERDICT.tmp"
+  mv -f "$VERDICT.tmp" "$VERDICT"
+  [ "$WATCH_VERDICT" = exited ] || kill "$GAME_PID" 2>/dev/null || true
+}
+
+# Run by hand, with no adapter to report to, the game starts as it is.
+if [ -n "$PORT" ] && [ -n "$SESSION" ]
+then
+  rm -f "$VERDICT" "$TESTDATA/relay.port"
+  python3 -I "$REPO/devtools/test-relay.py" "$PORT" "$SESSION" "$SOURCE" "$VERDICT" \
+    >"$TESTDATA/relay.port" 2>"$TESTDATA/relay.log" &
+  for _ in $(seq 40)
+  do
+    [ -s "$TESTDATA/relay.port" ] && break
+    sleep 0.25
+  done
+  RELAY_PORT="$(head -n 1 "$TESTDATA/relay.port")"
+  [ -n "$RELAY_PORT" ] || die "the relay to the test adapter did not start; see $TESTDATA/relay.log"
+  RELAY_UP=1
+
+  # The game connects to the relay, not the adapter.
+  args=()
+  prev=""
+  for arg in "$@"
+  do
+    if [ "$prev" = "--port" ]; then args+=("$RELAY_PORT"); else args+=("$arg"); fi
+    prev="$arg"
+  done
+  set -- "${args[@]}"
+
+  # exec keeps this pid, so the game is the process the adapter waits on and
+  # stops, and the one the watchdog watches.
+  GAME_PID=$$
+  watchdog >"$TESTDATA/watch.log" 2>&1 &
+fi
 
 cd "$GAME_DIR"
 exec env HOME="$TESTHOME" SteamAppId=294100 SteamGameId=294100 \

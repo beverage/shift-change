@@ -92,9 +92,9 @@ adapter and `devtools/test-game.sh`, which shares the harness's isolated setup
 RIMWORLD_EXE="$PWD/devtools/test-game.sh" dotnet test Source/ShiftChange.Tests/ShiftChange.Tests.csproj -c Release
 ```
 
-It is for iterating. It does not build the mod or watch for a stalled game, so
-`run-harness.sh` stays the gate before a commit and a release
-(docs/TESTING.md, "With `dotnet test`").
+It builds the mod first and stops a stalled game as the harness does, but it
+needs DevTools' test adapter built by hand, so `run-harness.sh` stays the gate
+before a commit and a release (docs/TESTING.md, "With `dotnet test`").
 
 Each case runs as a test under SmashPhil's DevTools, so 1.7 only, with a
 DevTools build that has SmashPhil/DevTools#17. Each is a `[Test]` written as a

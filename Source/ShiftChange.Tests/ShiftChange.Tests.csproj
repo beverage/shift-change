@@ -121,9 +121,29 @@
     <Copy SourceFiles="$(DevToolsAdapterDir)DevTools.TestAdapter.dll;$(DevToolsAdapterDir)Mono.Cecil.dll" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
   </Target>
   <!-- Under dotnet test only (the VSTest target), since nothing else needs the
-       adapter: without it the run finds no tests and does not say why. -->
-  <Target Name="WarnNoDevToolsAdapter" BeforeTargets="VSTest" Condition="!Exists('$(OutDir)DevTools.TestAdapter.dll')">
+       adapter: without it the run finds no tests and does not say why. It runs
+       before the build, so an adapter the build is about to copy counts. -->
+  <Target Name="WarnNoDevToolsAdapter" BeforeTargets="VSTest" Condition="!Exists('$(OutDir)DevTools.TestAdapter.dll') AND ('$(DevToolsAdapterDir)' == '' OR !Exists('$(DevToolsAdapterDir)DevTools.TestAdapter.dll'))">
     <Warning Text="No DevTools.TestAdapter.dll in $(OutDir), so dotnet test finds no tests. Build DevTools' test adapter from the commit of the DevTools.dll the game loads, and pass -p:DevToolsAdapterDir=&lt;its folder&gt;/" />
+  </Target>
+
+  <!-- Under dotnet test, the mod is built first, as run-harness.sh builds it:
+       plain Release, outside the load path, checked as a shipping build, then
+       moved over Assemblies/ShiftChange.dll by rename, so the tests compile
+       against the mod as it is now and the game loads the same dll. The VSTest
+       target builds this project after its BeforeTargets, so this runs first;
+       dotnet test's no-build switch skips it, and -p:BuildShiftChange=false
+       turns it off. -->
+  <PropertyGroup>
+    <ShiftChangeBuildDir>$(MSBuildThisFileDirectory)../../dist/build/dotnet-test/</ShiftChangeBuildDir>
+    <DotnetHost Condition="'$(DOTNET_HOST_PATH)' != ''">$(DOTNET_HOST_PATH)</DotnetHost>
+    <DotnetHost Condition="'$(DotnetHost)' == ''">dotnet</DotnetHost>
+  </PropertyGroup>
+  <Target Name="BuildShiftChangeFirst" BeforeTargets="VSTest" Condition="'$(VSTestNoBuild)' != 'true' AND '$(BuildShiftChange)' != 'false'">
+    <Exec Command="&quot;$(DotnetHost)&quot; build &quot;$(MSBuildThisFileDirectory)../ShiftChange/ShiftChange.csproj&quot; -c Release -nologo -v:q &quot;-p:OutputPath=$(ShiftChangeBuildDir)&quot;" />
+    <Exec Command="python3 &quot;$(MSBuildThisFileDirectory)../../devtools/check-shipped-dll.py&quot; &quot;$(ShiftChangeBuildDir)ShiftChange.dll&quot;" />
+    <Copy SourceFiles="$(ShiftChangeBuildDir)ShiftChange.dll" DestinationFiles="$(ShiftChangeDll).new" />
+    <Move SourceFiles="$(ShiftChangeDll).new" DestinationFiles="$(ShiftChangeDll)" />
   </Target>
 
   <!-- The fingerprint of the sources this dll is built from, as an
