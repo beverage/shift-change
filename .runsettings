@@ -8,8 +8,8 @@
   <TestRunParameters>
     <Parameter name="DevTools.PackageId" value="MrBeverage.ShiftChange" />
     <Parameter name="DevTools.RimWorldExePath" value="%RIMWORLD_EXE%" />
-    <!-- Windowed, Minimized, NoWindow, Headless. The tests need NoWindow or a
-         window: a headless game never runs the autosave a save case waits for. -->
+    <!-- Windowed, Minimized, NoWindow, Headless. NoWindow is how
+         run-harness.sh runs the game, and the tests are verified that way. -->
     <Parameter name="DevTools.WindowMode" value="NoWindow" />
     <!-- false lists the tests from the dll alone; true starts the game to
          refresh DevTools' list whenever the mod list changes -->

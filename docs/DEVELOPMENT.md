@@ -227,6 +227,7 @@ engine traps it had to pay for are all in [TESTING.md](TESTING.md).
 devtools/run-harness.sh              # a four-mod list — the iteration loop
 devtools/run-harness.sh --full       # your own mod list — the release gate
 devtools/run-harness.sh --alongside  # a second instance beside a live game
+RIMWORLD_EXE="$PWD/devtools/test-game.sh" dotnet test Source/ShiftChange.Tests/ShiftChange.Tests.csproj -c Release   # one result per test (TESTING.md, "With dotnet test")
 ```
 
 One command, no hands: builds Release with the harness, launches an isolated,

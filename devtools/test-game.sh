@@ -23,8 +23,10 @@
 # dll as it is in Assemblies/, so build the mod first after changing it.
 #
 # A setup failure is reported to the adapter as one failed test, named
-# GameSetup, carrying the reason. Without that the adapter would wait for a
-# game that never started. The message is DevTools' TestMessage, one line of
+# GameSetup, carrying the reason: a refusal through die, and any other exit
+# before the game starts through the EXIT trap. Without that the adapter would
+# wait for a game that never started. A successful exec replaces this script,
+# so the trap never runs once the game is up. The message is DevTools' TestMessage, one line of
 # JSON per result and one to end the session, as DevTools' TcpBridge writes it.
 #
 # The game's own output goes to dist/testdata-dotnet/stdout.log and
@@ -73,11 +75,19 @@ with socket.create_connection(("127.0.0.1", int(port)), timeout=10) as s:
 PY
 }
 
+REPORTED=0
 die() {
   printf 'error: %s\n' "$1" >&2
   report_failure "$1"
+  REPORTED=1
   exit 1
 }
+on_exit() {
+  local status=$?
+  [ "$status" = 0 ] || [ "$REPORTED" = 1 ] \
+    || report_failure "a setup command failed (exit status $status) before the game started"
+}
+trap on_exit EXIT
 
 [ "${HARNESS_FULL:-0}" = "1" ] && FULL=1
 [ "${HARNESS_ALONGSIDE:-0}" = "1" ] && ALONGSIDE=1

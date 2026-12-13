@@ -199,8 +199,10 @@ dotnet build Source/ShiftChange/ShiftChange.csproj -c Release
 RIMWORLD_EXE="$PWD/devtools/test-game.sh" dotnet test Source/ShiftChange.Tests/ShiftChange.Tests.csproj -c Release
 ```
 
-DevTools' test adapter runs the tests under `dotnet test`, so a terminal, an
-editor's test panel and `--filter` see each test on its own. `dotnet test`
+DevTools' test adapter runs the tests under `dotnet test`, so a terminal,
+`--filter` and an editor's test panel see each test on its own. The panel
+needs `RIMWORLD_EXE` in the editor's own environment, since `.runsettings`
+reads it when a test runs. `dotnet test`
 builds the tests, and the adapter starts `RIMWORLD_EXE` with this mod's package
 id and no window (the mod root's `.runsettings`), then takes each result back
 over a local connection. `devtools/test-game.sh` is that game: the same isolated
@@ -208,21 +210,25 @@ setup as `run-harness.sh`, from the same `devtools/test-env.sh`, in folders of
 its own, `dist/testdata-dotnet` and `dist/testhome-dotnet`. The adapter passes
 the script nothing else, so its options come from the environment:
 `HARNESS_FULL=1`, `HARNESS_WITH="<packageId> <packageId>"`,
-`HARNESS_WITH_AFTER`, `HARNESS_ALONGSIDE=1` and `RIMWORLD_APP`. A setup the
-script refuses (a game already running, Steam not running, a `Mods/ShiftChange`
-that is another checkout) comes back as one failed test, `GameSetup`, carrying
-the reason.
+`HARNESS_WITH_AFTER`, `HARNESS_ALONGSIDE=1` and `RIMWORLD_APP`. The build
+reads `RIMWORLD_APP` too, so the tests compile against the DevTools that app
+loads, as `run-harness.sh` arranges with `-p:GameDir`. A setup the script
+refuses (a game already running, Steam not running, a `Mods/ShiftChange` that
+is another checkout), or any other failure before the game starts, comes back
+as one failed test, `GameSetup`, carrying the reason.
 
 It needs DevTools' test adapter, `DevTools.TestAdapter.dll`, built from the
 same DevTools commit as the `DevTools.dll` the game loads, since the two talk
 over that connection. The build copies it and `Mono.Cecil.dll` into `bin/` from
 beside `DevTools.dll`, or from `-p:DevToolsAdapterDir=<folder>/`, and never into
-`Tests/`, where the game would load it.
+`Tests/`, where the game would load it. Without it, `dotnet test` warns and
+finds no tests.
 
 Use it to iterate; `run-harness.sh` stays the gate. `dotnet test` does not
 build the mod: the tests compile against `Assemblies/ShiftChange.dll` as it is.
-It builds the test dll straight into `Tests/Assemblies/` instead of swapping it
-in by rename, so do not run it in the checkout a running game loads. And it has
+It builds the test dll into `Tests/Assemblies/` (by rename, so a game that has
+the old one loaded keeps it), and a game that loads this checkout gets the new
+tests at its next start. And it has
 none of the harness's watchdogs: the adapter waits for the game with no time
 limit, so a game that stalls or crashes before its tests start holds `dotnet
 test` until it is cancelled. Each test comes back passed, failed or skipped,

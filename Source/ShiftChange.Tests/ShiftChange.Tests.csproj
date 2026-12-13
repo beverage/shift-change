@@ -31,7 +31,10 @@
        with no window; devtools/test-game.sh gives that game the same isolated
        setup run-harness.sh does. The adapter, DevTools.TestAdapter.dll, comes
        from DevToolsAdapterDir, by default the folder DevToolsDll is in, and
-       must be built from the same DevTools commit as that dll.
+       must be built from the same DevTools commit as that dll. With
+       RIMWORLD_APP set, GameDir, and so DevToolsDll, come from that app, as
+       run-harness.sh passes them, so the tests compile against the DevTools
+       the game test-game.sh starts will load.
 
        Game references, two modes, as in ../ShiftChange. A machine with
        RimWorld 1.7 installed compiles against the game's own assemblies, from
@@ -62,6 +65,7 @@
   </PropertyGroup>
 
   <PropertyGroup>
+    <GameDir Condition="'$(GameDir)' == '' AND '$(RIMWORLD_APP)' != '' AND Exists('$(RIMWORLD_APP)/Contents/MacOS/Assembly-CSharp.dll')">$(RIMWORLD_APP)/Contents/MacOS/</GameDir>
     <GameDir Condition="'$(GameDir)' == '' AND Exists('$(HOME)/Library/Application Support/Steam/steamapps/common/RimWorld/RimWorld.app/Contents/MacOS/Assembly-CSharp.dll')">$(HOME)/Library/Application Support/Steam/steamapps/common/RimWorld/RimWorld.app/Contents/MacOS/</GameDir>
     <GameDir Condition="'$(GameDir)' == '' AND Exists('C:\Program Files (x86)\Steam\steamapps\common\RimWorld\Assembly-CSharp.dll')">C:\Program Files (x86)\Steam\steamapps\common\RimWorld\</GameDir>
     <GameDir Condition="'$(GameDir)' == '' AND Exists('$(HOME)/.steam/steam/steamapps/common/RimWorld/Assembly-CSharp.dll')">$(HOME)/.steam/steam/steamapps/common/RimWorld/</GameDir>
@@ -99,9 +103,12 @@
   </ItemGroup>
 
   <!-- The build goes to bin/, and only the test dll is copied on to TestsDir,
-       by default Tests/Assemblies/, the folder the game loads. -->
+       by default Tests/Assemblies/, the folder the game loads. It goes in by
+       rename, as run-harness.sh deploys, so a game that has the old dll
+       loaded keeps reading the file it opened. -->
   <Target Name="CopyToTestsFolder" AfterTargets="Build">
-    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(TestsDir)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFiles="$(TestsDir)$(TargetFileName).new" />
+    <Move SourceFiles="$(TestsDir)$(TargetFileName).new" DestinationFiles="$(TestsDir)$(TargetFileName)" />
   </Target>
 
   <!-- DevTools' test adapter goes into bin/ and never into TestsDir: dotnet
@@ -112,6 +119,11 @@
   </PropertyGroup>
   <Target Name="CopyDevToolsAdapter" AfterTargets="Build" Condition="'$(DevToolsAdapterDir)' != '' AND Exists('$(DevToolsAdapterDir)DevTools.TestAdapter.dll')">
     <Copy SourceFiles="$(DevToolsAdapterDir)DevTools.TestAdapter.dll;$(DevToolsAdapterDir)Mono.Cecil.dll" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
+  <!-- Under dotnet test only (the VSTest target), since nothing else needs the
+       adapter: without it the run finds no tests and does not say why. -->
+  <Target Name="WarnNoDevToolsAdapter" BeforeTargets="VSTest" Condition="!Exists('$(OutDir)DevTools.TestAdapter.dll')">
+    <Warning Text="No DevTools.TestAdapter.dll in $(OutDir), so dotnet test finds no tests. Build DevTools' test adapter from the commit of the DevTools.dll the game loads, and pass -p:DevToolsAdapterDir=&lt;its folder&gt;/" />
   </Target>
 
   <!-- The fingerprint of the sources this dll is built from, as an
