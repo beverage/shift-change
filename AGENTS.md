@@ -84,6 +84,18 @@ devtools/run-harness.sh --with=khamenman.outfitstandsplus   # the four, plus one
 devtools/run-harness.sh --with-after=khamenman.outfitstandsplus   # the same, loaded after us
 ```
 
+`dotnet test` runs the same tests, one result per test, through DevTools' test
+adapter and `devtools/test-game.sh`, which shares the harness's isolated setup
+(`devtools/test-env.sh`):
+
+```bash
+RIMWORLD_EXE="$PWD/devtools/test-game.sh" dotnet test Source/ShiftChange.Tests/ShiftChange.Tests.csproj -c Release
+```
+
+It builds the mod first and stops a stalled game as the harness does, but it
+needs DevTools' test adapter built by hand, so `run-harness.sh` stays the gate
+before a commit and a release (docs/TESTING.md, "With `dotnet test`").
+
 Each case runs as a test under SmashPhil's DevTools, so 1.7 only, with a
 DevTools build that has SmashPhil/DevTools#17. Each is a `[Test]` written as a
 BDD scenario, in a feature under `Source/ShiftChange.Tests/Features/` named for what a player

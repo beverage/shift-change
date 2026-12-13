@@ -192,6 +192,65 @@ the suite still passes with a large list loaded, which the four-mod list by
 construction cannot: that is precisely the environment in which a conflict
 cannot appear. It is also what surfaced the fixture flakiness described below.
 
+### With `dotnet test`
+
+```bash
+RIMWORLD_EXE="$PWD/devtools/test-game.sh" dotnet test Source/ShiftChange.Tests/ShiftChange.Tests.csproj -c Release
+```
+
+DevTools' test adapter runs the tests under `dotnet test`, so a terminal,
+`--filter` and an editor's test panel see each test on its own. The panel
+needs `RIMWORLD_EXE` in the editor's own environment, since `.runsettings`
+reads it when a test runs. `dotnet test`
+builds the mod and the tests, and the adapter starts `RIMWORLD_EXE` with this mod's package
+id and no window (the mod root's `.runsettings`), then takes each result back
+over a local connection. `devtools/test-game.sh` is that game: the same isolated
+setup as `run-harness.sh`, from the same `devtools/test-env.sh`, in folders of
+its own, `dist/testdata-dotnet` and `dist/testhome-dotnet`. The adapter passes
+the script nothing else, so its options come from the environment:
+`HARNESS_FULL=1`, `HARNESS_WITH="<packageId> <packageId>"`,
+`HARNESS_WITH_AFTER`, `HARNESS_ALONGSIDE=1` and `RIMWORLD_APP`. The build
+reads `RIMWORLD_APP` too, so the tests compile against the DevTools that app
+loads, as `run-harness.sh` arranges with `-p:GameDir`. A setup the script
+refuses (a game already running, Steam not running, a `Mods/ShiftChange` that
+is another checkout), or any other failure before the game starts, comes back
+as one failed test, `GameSetup`, carrying the reason.
+
+Once the game is starting, it reports to `devtools/test-relay.py` rather than
+to the adapter, which takes one connection and reads it with no time limit.
+The relay passes each result on, and a watchdog applies the harness's own
+rules (`te_watch_game` in `test-env.sh`): a game that stalls before RimWorld's
+startup, hits the log's message cap, loses DevTools' test runner or passes the
+1,200 s ceiling is stopped. A game that stops before DevTools reports the end
+of the run, stopped or crashed, comes back as one failed test, `GameRun`, with
+the reason, so `dotnet test` ends and exits 1. `GameRun` is not one of the
+discovered tests, so the summary gives it a line of its own below the tests
+that did report.
+
+It needs DevTools' test adapter, `DevTools.TestAdapter.dll`, built from the
+same DevTools commit as the `DevTools.dll` the game loads, since the two talk
+over that connection. The build copies it and `Mono.Cecil.dll` into `bin/` from
+beside `DevTools.dll`, or from `-p:DevToolsAdapterDir=<folder>/`, and never into
+`Tests/`, where the game would load it. Without it, `dotnet test` warns and
+finds no tests.
+
+The mod is built first, as the harness builds it: plain Release into
+`dist/build/dotnet-test/`, checked by `check-shipped-dll.py`, then moved over
+`Assemblies/ShiftChange.dll` by rename; the test dll goes into
+`Tests/Assemblies/` the same way, so a game that has the old ones loaded keeps
+them. `--no-build` skips both builds, and `-p:BuildShiftChange=false` the
+mod's alone. The mod's build hangs on the `VSTest` target, which only `dotnet
+test` runs, so an editor's test panel that builds the project its own way does
+not rebuild the mod: build it first there. Each test comes back passed, failed or skipped, with its steps as
+the message; the whole report, `GAP` steps included, is in `Test.log` under
+`dist/testhome-dotnet`, and the relay's and watchdog's notes are in
+`dist/testdata-dotnet`.
+
+`run-harness.sh` stays the gate before a commit and a release: it also checks
+the checkout's tests are shippable (`check-shipped-tests.py`) and reads
+DevTools' verdict from `Test.log`. `dotnet test` still needs the adapter built
+by hand.
+
 ## Isolation
 
 `-savedatafolder` moves the test instance's `ModsConfig.xml`, `Saves/` and prefs
