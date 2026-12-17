@@ -7,6 +7,12 @@ posted on the Steam Workshop for that version, sorted into Added, Changed, Remov
 
 ## [Unreleased]
 
+### Changed
+
+- Choosing a stand does less work when a colonist starts a job: a stand that cannot win is dropped
+  before its outfit is planned, and a garment is scored only when the score is needed. Which stand
+  they pick does not change. From a contribution by Spagles.
+
 ## [1.6.0] - 2026-12-07
 
 ### Added

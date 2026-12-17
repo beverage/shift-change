@@ -97,10 +97,9 @@ namespace ShiftChange
                     return;
                 }
 
-                reentered = true;
+                float? candidateScore = null;
                 try
                 {
-                    float candidateScore = JobGiver_OptimizeApparel.ApparelScoreRaw(pawn, ap);
                     for (int i = 0; i < parked.Count; i++)
                     {
                         Apparel garment = parked[i];
@@ -114,7 +113,12 @@ namespace ShiftChange
                         {
                             continue;
                         }
-                        if (JobGiver_OptimizeApparel.ApparelScoreRaw(pawn, garment) >= candidateScore)
+                        reentered = true;
+                        if (!candidateScore.HasValue)
+                        {
+                            candidateScore = JobGiver_OptimizeApparel.ApparelScoreRaw(pawn, ap);
+                        }
+                        if (JobGiver_OptimizeApparel.ApparelScoreRaw(pawn, garment) >= candidateScore.Value)
                         {
                             __result = RefusedScore;
                             return;
