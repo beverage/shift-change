@@ -1,0 +1,11 @@
+v1.6.1 update:
+
+Fixed: if a hat is taken off a stand while a colonist walks to it, they keep their own hat on. A hat added during the walk goes on too.
+
+Fixed: with mods that join several maps, a job on another map no longer dresses anyone, and a colonist in uniform changes back before they leave.
+
+Fixed: a stand now dresses colonists for recreation at something solid in its room, such as a wall.
+
+Changed: choosing a stand does less work when a colonist starts a job. They still pick the same stand.
+
+Thanks to Spagles, who found the first two and sent the faster search.

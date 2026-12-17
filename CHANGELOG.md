@@ -7,6 +7,8 @@ posted on the Steam Workshop for that version, sorted into Added, Changed, Remov
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-17
+
 ### Changed
 
 - Choosing a stand does less work when a colonist starts a job: a stand that cannot win is dropped
@@ -833,7 +835,8 @@ The first release. It needs Odyssey, for the outfit stand, and Harmony.
 - A Change back button on any colonist in uniform takes them out of it at once.
 - One setting, Unassigned stands are shared, on by default.
 
-[Unreleased]: https://github.com/beverage/shift-change/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/beverage/shift-change/compare/v1.6.1...HEAD
+[1.6.1]: https://github.com/beverage/shift-change/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/beverage/shift-change/compare/v1.5.5...v1.6.0
 [1.5.5]: https://github.com/beverage/shift-change/compare/v1.5.4...v1.5.5
 [1.5.4]: https://github.com/beverage/shift-change/compare/v1.5.3...v1.5.4
