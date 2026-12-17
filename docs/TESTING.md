@@ -306,7 +306,10 @@ a crafter already on a job fetching through vacuum
 (`AStandComingFreeLeavesThemBe`). On the connected ship, an errand ahead of
 the stand's work rides along until the corridor is opened to vacuum
 (`AHaulAheadOfABillStillChangesBackForVacuum`), and a forbidden door is no way
-through for the walk (`AForbiddenDoorIsNoWayThrough`). A colonist cut off from
+through for the walk (`AForbiddenDoorIsNoWayThrough`). A crafter who set out for
+the stand's vacsuit and finds a duster in its place keeps their own vacsuit on,
+and is then sent to change into the duster only for a bill that stays in air
+(`ADusterHungOnTheWayLeavesTheVacsuitOn`). A colonist cut off from
 their stand by vacuum is not sent across it to change, and is warned instead
 (`CutOffByVacuumTheyAreNotSentBack`). A cooldown holds a meal break's
 change back but not the one before vacuum (`WaitingToRetryStillChangesBackForVacuum`).
@@ -321,7 +324,11 @@ tracker. `IntoUniformAndBack` checks that the driver builds a correct ledger
 and gives everything back, and it is the one test that drives the driver's
 capture and restore of forced flags. `UniformOverOwnClothesGoesBack` checks the
 same for a stand whose stock displaces nothing, `WalksToTheStand` with the walk,
-and `WholeOutfitChangesAndComesBack` with Change the whole outfit ticked.
+and `WholeOutfitChangesAndComesBack` with Change the whole outfit ticked. Two
+change what the stand holds during the walk, through `SwapNow`'s `onTheWay`: a hat
+taken off it leaves the colonist's own hat on
+(`AHatGoneFromTheStandLeavesTheirOwnOn`, whose control leaves the hat there), and
+one hung on it goes on with the rest (`AHatHungOnTheStandGoesOnToo`).
 
 **Keep colonists decent** (`KeepingThemDecent`, on the game's clock). With the
 whole outfit ticked, a stand holding only a belt keeps the shirt and trousers

@@ -601,7 +601,12 @@ swapped with, moving nothing — indistinguishable from a pawn changing at an em
 rack. Found in play, 2026-08-07.
 
 `SwapPlan` builds the plan for both callers, so the selector asks precisely the
-question the driver will answer. `ApparelUtility.CanWearTogether`, `PawnCanWear`,
+question the driver will answer. The driver builds it twice: once as the trip
+starts, since the timed wait needs a duration, and again on arrival
+(`PlanDressAgain`), because the stand's contents can change during the walk. The
+second plan is the one that moves anything. Without it a hat taken off the stand
+meanwhile still cost the colonist their own, which had been planned off to make
+room for it. `ApparelUtility.CanWearTogether`, `PawnCanWear`,
 biocoding checks and `Pawn_ApparelTracker.IsLocked` are wrapped there and nowhere
 else.
 
@@ -1582,6 +1587,14 @@ the next one can win: the vacsuit stand by the airlock, behind the nearer apron.
 The delivery arm's search and the mid-job catch-up ask the same. The plan is the
 one `WouldDress` just built, read off its scratch lists, not built again.
 
+**On arrival, a plan may not start lowering protection.** The driver plans again
+at the stand, and the search walked the job's way through air only for a plan
+that lowered protection. So if the plan they set out on took nothing away and the
+new one would, they change into nothing and the job starts. Asking for the job
+again then walks its way, and sends them back to change if it stays in air. A
+plan that lowered protection when they set out has had that walk, and goes
+through.
+
 **Cut off from the stand.** Changing back is worth something only when the walk
 to the stand stays in air; otherwise that walk is the crossing the gate exists to
 prevent. So a colonist in uniform whom vacuum separates from their stand is not
@@ -2453,9 +2466,9 @@ of a session than the player configured.
 `WouldBeNude` needed an `arriving` overload for any of this. Asking the deposit
 question of a dress plan reports every ordinary uniform swap as nudity, because
 the uniform is not on the pawn yet; the set to judge is
-`worn - leaving + arriving`. The driver re-runs the pass on arrival for the same
-reason deposit-only re-checks: `toWear` can shrink during the walk, so a plan
-that covered them when built can arrive no longer doing so.
+`worn - leaving + arriving`. The plan the driver makes on arrival runs the pass
+again, for a dress and for a deposit: `toWear` can shrink during the walk, so a
+plan that covered them when built can arrive no longer doing so.
 
 A deposit-only trip issues nothing, which the ledger had to learn. `OnShift`
 was `issuedUniform.Count > 0` and now counts either half, because a stand

@@ -191,32 +191,9 @@ namespace ShiftChange
                 IssueWeapon(stand, comp);
             }
 
-            // Re-validate before anything comes off: the walk is long enough for the uniform to
-            // be hauled away or a garment to burn, and stripping first would leave the pawn naked.
-            toWear.RemoveAll(a => a == null || a.ParentHolder != stand || !SwapPlan.CanWear(pawn, a));
-
-            // Dress direction only: toWear may have just shrunk, so the decency pass runs again
-            // on what is left, and may hold more garments back or refuse. The return trip's guard
-            // below asks a different question (see WearingAnythingBesides), and deposit-only
-            // issues nothing, so the test below covers it.
-            if (!undressing && !comp.DepositOnly
-                && !SwapPlan.KeepThemDecent(pawn, toWear, toStore))
-            {
-                NothingToWear(comp);
-                return;
-            }
-            // On the return trip and at a deposit-only stand an empty incoming set is expected, so
-            // both ask whether the pawn stays dressed. On the return trip it can mean the dress
-            // trip displaced nothing (a stand sharing no apparel layer with the pawn's own
-            // clothes), and the uniform should still come off; giving up would donate it
-            // permanently. Deposit-only is judged by coverage (WouldBeNude, as BuildDeposit
-            // planned it), not by WearingAnythingBesides's garment count: a shield belt alone
-            // passes the count and leaves a pawn who has no shirt or trousers bare.
-            bool stillDressed = comp.DepositOnly
-                ? !SwapPlan.WouldBeNude(pawn, toStore)
-                : WearingAnythingBesides(toStore);
-            bool issuesNothingByDesign = undressing || comp.DepositOnly;
-            if (toWear.Count == 0 && (!issuesNothingByDesign || !stillDressed))
+            // Checked before anything comes off: the walk is long enough for a garment to be hauled
+            // away or burn, and stripping first would leave the pawn naked.
+            if (!(undressing ? CanChangeBack(stand, comp) : PlanDressAgain(stand)))
             {
                 NothingToWear(comp);
                 return;
@@ -294,8 +271,8 @@ namespace ShiftChange
             // put in the stand, where a player can retrieve it.
             //
             // Deposit-only is exempt: it issues nothing by design, so this would put the armour
-            // straight back on the pawn each time it is taken off. BuildDeposit and the arrival
-            // check above keep that pawn dressed instead.
+            // straight back on the pawn each time it is taken off. BuildDeposit, which the plan
+            // made on arrival ran again, keeps that pawn dressed instead.
             if (!undressing && !comp.DepositOnly && issued.Count == 0 && stored.Count > 0)
             {
                 foreach (Apparel apparel in stored)
@@ -336,6 +313,46 @@ namespace ShiftChange
             {
                 comp.NotifyDressed(pawn, stored, issued, storedForced);
             }
+        }
+
+        /// <summary>
+        /// Plans a dress trip again at the stand, for what it holds now. The walk's plan would
+        /// still take off what a garment gone since was to replace, and leave one stocked since on
+        /// the stand. The wait is over by now, so a longer plan adds no time to it.
+        ///
+        /// <para>False when the pawn should stay as they are: the stand has nothing for them, or
+        /// on a vacuum map the new plan lowers their protection and the walk's did not. A plan
+        /// that lowers it has to pass the air walk the stand search makes
+        /// (<see cref="Patch_JobInterception.DressingTripGoesThroughVacuum"/>), and nothing asked
+        /// it of this one. The job waiting behind the trip asks as it starts, unless the stand's
+        /// weapon has already put them on shift; then they keep their own clothes for it.</para>
+        /// </summary>
+        internal bool PlanDressAgain(Building_OutfitStand stand)
+        {
+            bool mayNotLower = Patch_JobInterception.VacuumMap(stand.Map)
+                               && !SwapPlan.LeavesThemLessProtected(pawn, toStore, toWear);
+            if (!SwapPlan.BuildDress(pawn, stand, toWear, toStore))
+            {
+                return false;
+            }
+            return !mayNotLower || !SwapPlan.LeavesThemLessProtected(pawn, toStore, toWear);
+        }
+
+        /// <summary>
+        /// Drops what can no longer go back on from the return trip's plan, and whether the
+        /// uniform may still come off. Nothing to put on is expected when the dress trip displaced
+        /// nothing (a stand sharing no apparel layer with the pawn's own clothes), and the uniform
+        /// should come off all the same, since giving up would donate it for good; so the question
+        /// is whether the pawn stays dressed. At a deposit-only stand that goes by coverage, not
+        /// by <see cref="WearingAnythingBesides"/>'s count, which a shield belt alone would pass.
+        /// </summary>
+        internal bool CanChangeBack(Building_OutfitStand stand, CompShiftStand comp)
+        {
+            toWear.RemoveAll(a => a == null || a.ParentHolder != stand || !SwapPlan.CanWear(pawn, a));
+            return toWear.Count > 0
+                   || (comp.DepositOnly
+                       ? !SwapPlan.WouldBeNude(pawn, toStore)
+                       : WearingAnythingBesides(toStore));
         }
 
         /// <summary>

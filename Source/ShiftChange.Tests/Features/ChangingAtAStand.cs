@@ -89,6 +89,98 @@ namespace ShiftChange.Tests
         }
 
         /// <summary>
+        /// The change follows what the stand holds on arrival, not what it held as they set out.
+        /// The colonist's tuque comes off only for the stand's hat, so with the hat gone it has to
+        /// stay on; the duster goes on either way. The same walk with the hat left alone takes the
+        /// tuque off (the control). Neither hat covers torso or legs, so the decency guard, which
+        /// would hold back a shirt or trousers, has no say.
+        /// </summary>
+        [Test]
+        [TestDescription("a hat taken off the stand while a colonist walks over leaves their own hat on")]
+        internal IEnumerator AHatGoneFromTheStandLeavesTheirOwnOn()
+        {
+            return Staged(Body);
+
+            void Body(Scene scene, Scenario scenario)
+            {
+                string name = scene.Colonist.LabelShort;
+                if (!HatsAndAWalk(scene, scenario, out Apparel tuque, out IntVec3 across))
+                {
+                    return;
+                }
+                Building_OutfitStand stand = scene.OutfitStand;
+                scenario.Check(StockOne(stand, "Apparel_CowboyHat"), "a cowboy hat goes on the stand with the duster");
+
+                scenario.Check(SwapNow(scenario, scene), name + " walks over and changes");
+                scenario.Check(Worn(scene.Colonist, "Apparel_CowboyHat") != null && tuque.ParentHolder == stand,
+                            "into the cowboy hat, with the tuque left on the stand");
+                scenario.Check(SwapNow(scenario, scene), name + " changes back");
+                scenario.Check(Worn(scene.Colonist, "Apparel_Tuque") == tuque, "into the tuque");
+
+                MoveTo(scene.Colonist, across);
+                scenario.Note(name + " stands across the pad again");
+                scenario.Check(SwapNow(scenario, scene, onTheWay: () => TakeOff(stand, "Apparel_CowboyHat")),
+                            name + " walks over and changes, and the cowboy hat is taken off the stand on the way");
+                scenario.Check(Worn(scene.Colonist, "Apparel_Duster") != null, "the duster goes on");
+                scenario.Check(Worn(scene.Colonist, "Apparel_Tuque") == tuque,
+                            "and the tuque stays on, with no hat to take its place");
+                scenario.Check(scene.Comp.StoredOwnerApparelForReading.Count == 1,
+                            "so the stand keeps only the parka for " + name);
+            }
+        }
+
+        /// <summary>
+        /// The other way round: a garment hung on the stand during the walk goes on with the rest,
+        /// and what it displaces comes back at the end.
+        /// </summary>
+        [Test]
+        [TestDescription("a hat hung on the stand while a colonist walks over goes on with the duster")]
+        internal IEnumerator AHatHungOnTheStandGoesOnToo()
+        {
+            return Staged(Body);
+
+            void Body(Scene scene, Scenario scenario)
+            {
+                string name = scene.Colonist.LabelShort;
+                if (!HatsAndAWalk(scene, scenario, out Apparel tuque, out IntVec3 _))
+                {
+                    return;
+                }
+                Building_OutfitStand stand = scene.OutfitStand;
+                bool hung = false;
+                scenario.Check(SwapNow(scenario, scene, onTheWay: () => hung = StockOne(stand, "Apparel_CowboyHat")),
+                            name + " walks over and changes into the duster");
+                scenario.Check(hung, "and a cowboy hat is hung on the stand on the way");
+                scenario.Check(Worn(scene.Colonist, "Apparel_CowboyHat") != null, "the cowboy hat goes on too");
+                scenario.Check(tuque.ParentHolder == stand && scene.Comp.StoredOwnerApparelForReading.Contains(tuque),
+                            "and the stand keeps the tuque for " + name);
+                scenario.Check(SwapNow(scenario, scene), name + " changes back");
+                scenario.Check(Worn(scene.Colonist, "Apparel_Tuque") == tuque
+                            && Worn(scene.Colonist, "Apparel_CowboyHat") == null,
+                            "into the tuque, with the cowboy hat back on the stand");
+            }
+        }
+
+        /// <summary>
+        /// Puts a tuque on the colonist and stands them across the pad, for a change with a walk
+        /// to it. False, the check failed, when either cannot be done.
+        /// </summary>
+        internal bool HatsAndAWalk(Scene scene, Scenario scenario, out Apparel tuque, out IntVec3 across)
+        {
+            across = new IntVec3(Pad.maxX - 1, 0, Pad.maxZ - 1);
+            bool worn = WearOne(scene.Colonist, "Apparel_Tuque");
+            tuque = Worn(scene.Colonist, "Apparel_Tuque");
+            if (!scenario.Check(worn && across.Standable(Map),
+                             scene.Colonist.LabelShort + " puts on a tuque, and there is room to stand across the pad"))
+            {
+                return false;
+            }
+            MoveTo(scene.Colonist, across);
+            scenario.Note(scene.Colonist.LabelShort + " stands " + Distance(scene, across) + " cells from the stand");
+            return true;
+        }
+
+        /// <summary>
         /// A stand whose duster shares no layer with the colonist's shirt and trousers still takes
         /// it back. Guards a past bug: such a duster was given to the colonist for good, and the
         /// stand emptied itself, silently.

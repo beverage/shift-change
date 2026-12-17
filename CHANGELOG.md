@@ -13,6 +13,17 @@ posted on the Steam Workshop for that version, sorted into Added, Changed, Remov
   before its outfit is planned, and a garment is scored only when the score is needed. Which stand
   they pick does not change. From a contribution by Spagles.
 
+### Fixed
+
+- A colonist could lose a garment of their own to a uniform piece that was no longer there. If a
+  hat was taken off the stand while they walked to it, they still left their own hat behind. They
+  now change into the clothes the stand holds when they get there, so their own hat stays on, and a
+  hat added during the walk goes on too. Found by Spagles.
+
+Unchanged: on a map in vacuum, a stand takes no vacsuit off a colonist whose job goes out into
+it. If a duster takes the place of the stand's vacsuit while they walk over, they keep their
+own vacsuit on. A weapon hung on the stand during the walk waits for the next shift.
+
 ## [1.6.0] - 2026-12-07
 
 ### Added

@@ -20,8 +20,9 @@ namespace ShiftChange.Tests
     /// (<see cref="VacuumKit.StageShip(Map, CellRect)"/>,
     /// <see cref="VacuumKit.StageConnectedShip"/>) set every room the tests read, the open
     /// ones too, since a doorway averages its neighbours' stored values
-    /// (<c>Room.UnsanitizedVacuum</c>). None of these tests steps the clock, so Odyssey's air
-    /// exchange between rooms never runs during one.</para>
+    /// (<c>Room.UnsanitizedVacuum</c>). The one test that steps the clock relies on the ship
+    /// holding those values against Odyssey's air exchange between rooms
+    /// (<see cref="VacuumKit.HoldVacuum"/>).</para>
     /// </summary>
     [TestFixture(TestType.Playing), ExecutionPriority(RunOrder.First - (int)CaseGroup.KeepingTheirVacsuitOn)]
     internal class KeepingTheirVacsuitOn : FeatureFixture
@@ -456,6 +457,65 @@ namespace ShiftChange.Tests
                                 "and with the steel in the room, it does");
                 }
                 ClearSwapDecision(scene.Colonist);
+            }
+        }
+
+        /// <summary>
+        /// A change set out on for a vacsuit does not end in a duster. The stand search lets a
+        /// plan that lowers protection through only after walking the job's way for air, and a
+        /// plan that swaps one vacsuit for another never had that walk. So when a duster takes
+        /// the stand's vacsuit's place on the way, the crafter keeps their own on, and the job
+        /// behind the trip asks afresh: not for steel out in vacuum, but yes for steel in the
+        /// room. A change set out on for the duster itself, whose walk the search did make, goes
+        /// through (the control).
+        /// </summary>
+        [Test]
+        [TestDescription("a duster hung in place of the stand's vacsuit while a crafter walks over "
+                         + "does not take their own vacsuit off")]
+        internal IEnumerator ADusterHungOnTheWayLeavesTheVacsuitOn()
+        {
+            return Staged(VacuumKit.StageShip, OpenShip, Body);
+
+            void Body(Scene scene, Scenario scenario)
+            {
+                string name = scene.Colonist.LabelShort;
+                VacuumKit.Ship ship = VacuumKit.ShipOn(scene.Map);
+                Building_OutfitStand stand = scene.OutfitStand;
+                ClearStand(stand);
+                if (!scenario.Check(StockOne(stand, "Apparel_Vacsuit") && StockOne(stand, "Apparel_VacsuitHelmet"),
+                                 "the stand holds a vacsuit and its helmet in place of the duster"))
+                {
+                    return;
+                }
+                Apparel own = Worn(scene.Colonist, "Apparel_Vacsuit");
+                MoveTo(scene.Colonist, ship.InRoom);
+                scenario.Check(SwapNow(scenario, scene, onTheWay: () =>
+                            {
+                                ClearStand(stand);
+                                StockOne(stand, "Apparel_Duster");
+                            }),
+                            name + " walks over to change, and on the way the stand's vacsuit and helmet are "
+                            + "taken and a duster hung there");
+                scenario.Check(own != null && Worn(scene.Colonist, "Apparel_Vacsuit") == own,
+                            name + " keeps their own vacsuit on");
+                scenario.Check(!scene.Comp.OnShift && stand.HeldItems.Count == 1,
+                            "and the duster stays on the stand, which is free");
+                ClearSwapDecision(scene.Colonist);
+
+                Job outside = VacuumKit.BillFetching(scene, ship.OnFloor);
+                Job inside = VacuumKit.BillFetching(scene, ship.InRoom);
+                if (outside == null || inside == null)
+                {
+                    scenario.Check(false, "a bill fetching steel from the open floor, and one fetching it "
+                                       + "from the room, could be set up");
+                    return;
+                }
+                scenario.Check(!SendsToChange(scene, outside),
+                            name + " is not sent to change into it for a bill fetching steel from the open floor");
+                scenario.Check(SendsToChange(scene, inside), "but is for the same bill fetching steel from the room");
+                scenario.Check(SwapNow(scenario, scene) && scene.Comp.OnShift
+                            && Worn(scene.Colonist, "Apparel_Duster") != null && own.ParentHolder == stand,
+                            "and setting out for the duster, changes into it and leaves the vacsuit on the stand");
             }
         }
 

@@ -585,7 +585,7 @@ set up with; and `Checks/`, the suite's checks of itself.
 | `Checks/TestOrder.cs` | Checks that DevTools runs every fixture's tests once, in declaration order, at priorities of their own. |
 | `Checks/LoadNote.cs` | Checks how the save/load tests note a load that aborted: which log entries count as the load's own, and that the note applies only to the game that load made. |
 | `Features/TheTestColony.cs` | What every test takes for granted about the colony it runs in: a colonist who needs no doctor, and open ground past the pad. Runs first. |
-| `Features/ChangingAtAStand.cs` | The swap on the game's clock: the forced-flag round trip, a stand that displaces nothing, the whole outfit, and a colonist who walks to the stand. |
+| `Features/ChangingAtAStand.cs` | The swap on the game's clock: the forced-flag round trip, a stand that displaces nothing, the whole outfit, a colonist who walks to the stand, and a stand whose clothes change during the walk. |
 | `Features/KeepingThemDecent.cs` | Keep colonists decent on the game's clock: the belt stand, the trousers pair for a man and a woman, the nudist, and the shipped default. |
 | `Features/WhatSendsThemToChange.cs` | Which jobs send a colonist to change, and the settings that decide it: recreation, going to bed and getting up, bed rest, fishing, medical emergencies, new stands, deposit only, the promises, and the job classifier as a table. |
 | `Features/WhoUsesAStand.cs` | Owners, groups and the owner window, Allow removing items and Change back, and another mod's owner list and stand button. |

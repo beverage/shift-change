@@ -549,10 +549,11 @@ namespace ShiftChange.Tests
         /// (<see cref="SceneKit.RunSwap"/>), for a test whose checks follow
         /// in the same frame. False when it gave up, with notes on where it got stuck or what took
         /// the colonist instead; the caller's check says what failed.
+        /// <paramref name="onTheWay"/> is what happens to the stand while they walk to it.
         /// </summary>
-        internal static bool SwapNow(Scenario scenario, Scene scene, int maxTicks = 5000)
+        internal static bool SwapNow(Scenario scenario, Scene scene, int maxTicks = 5000, Action onTheWay = null)
         {
-            return RunSwap(scene, scenario.Note, maxTicks);
+            return RunSwap(scene, scenario.Note, maxTicks, onTheWay);
         }
 
         /// <summary>

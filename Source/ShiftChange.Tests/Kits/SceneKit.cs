@@ -609,6 +609,18 @@ namespace ShiftChange.Tests
             return def != null && stand.AddApparel(DebugTools_Fixtures.MakeGarment(def, null));
         }
 
+        /// <summary>Takes a garment off a stand and destroys it, as a fire would.</summary>
+        internal static void TakeOff(Building_OutfitStand stand, string defName)
+        {
+            foreach (Apparel held in stand.HeldItems.OfType<Apparel>().ToList())
+            {
+                if (held.def.defName == defName && stand.RemoveApparel(held))
+                {
+                    held.Destroy();
+                }
+            }
+        }
+
         internal static bool WearOne(Pawn pawn, string defName)
         {
             ThingDef def = DefDatabase<ThingDef>.GetNamedSilentFail(defName);
@@ -693,12 +705,14 @@ namespace ShiftChange.Tests
         /// anything but <c>Succeeded</c>, or outlasts
         /// <paramref name="maxTicks"/>. Every caller checks it, so a swap that gave up fails
         /// loudly instead of falling through to checks that pass for the wrong reason.
+        /// <paramref name="onTheWay"/> runs once the change has started, its plan made, before the
+        /// clock steps.
         ///
         /// <para>The whole game ticks, as in play: the map, every pawn on it, the test's other
         /// colonists included, and the clock that needs and cooldowns read, none of which ticking
         /// the one pawn alone would do (docs/TESTING.md, "Five engine traps").</para>
         /// </summary>
-        internal static bool RunSwap(Scene scene, Action<string> why, int maxTicks)
+        internal static bool RunSwap(Scene scene, Action<string> why, int maxTicks, Action onTheWay = null)
         {
             // Capture how it ended, not only that it did: "the driver changed" is also true of a
             // job that failed its reservations and died before its transfer toil.
@@ -710,6 +724,7 @@ namespace ShiftChange.Tests
                 return false;
             }
 
+            onTheWay?.Invoke();
             GameClock.Step(() => scene.Colonist.jobs?.curDriver != started, maxTicks, scene.Hold);
             if (scene.Colonist.jobs?.curDriver != started)
             {
