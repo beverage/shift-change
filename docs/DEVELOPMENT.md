@@ -597,7 +597,7 @@ set up with; and `Checks/`, the suite's checks of itself.
 | `Features/HeadingIntoVacuum.cs` | Work, orders and emergencies through vacuum: changing back first, a vacsuit stand, a colonist cut off, the retry wait, an urgent patient, a stand on another map. |
 | `Features/MealsDangerAndDuties.cs` | A meal break, sleepwear at breakfast, a hostile on the map and a duty. |
 | `Features/AfterChangingBack.cs` | A freed stand calling the next colonist over, and the hold Change back keeps on a stand, its work and its room. |
-| `Features/StayingInUniform.cs` | Work that keeps the uniform on away from the stand, in a radius, at bed and play, for the job they dressed for, on a delivery and as an urgent patient, and what changes them back. |
+| `Features/StayingInUniform.cs` | Work that keeps the uniform on away from the stand, in a radius, at bed and play, for the job they dressed for, on a delivery and as an urgent patient, and what changes them back, work on another map included. |
 | `Features/StoringWhatTheyMade.cs` | Carrying what a bill made to a stockpile: when the trip keeps a crafter in uniform. |
 | `Features/RidingAlong.cs` | Errands that ride along with the stand's work: feeding a patient, a meal run, hauls ahead of a bill, Common Sense and Pick Up And Haul. |
 | `Features/LendingAWeapon.cs` | A stand lending its weapon: the colonist's own in the pack, the weapon rows and stocking, and every check that keeps a weapon on the stand. |

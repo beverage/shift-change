@@ -516,7 +516,10 @@ Staying dressed goes by what the stand is for, with a case per trigger
 (`AWorkStandsRingKeepsTheUniformOn`,
 `ASleepStandKeepsThePyjamasOnOnlyForBed`, `ARecreationStandKeepsTheOutfitOnForPlay`).
 Pass-through work is judged at both ends, and an errand ahead of the stand's
-own work rides along (`AHaulIsJudgedAtBothEnds`). A finished bill's
+own work rides along (`AHaulIsJudgedAtBothEnds`). Work at a thing on another map
+dresses nobody and changes a colonist in uniform back first, though its
+coordinates lie inside the room and the ring; the same work at the same cell on
+this map is the control (`WorkOnAnotherMapChangesThemBackFirst`). A finished bill's
 product is driven through the real `DoBill` at an area, a radius and a room
 stand, with the stockpile inside and outside, and Hauling ticked and not
 (`BillProductHaul`). It is judged at the stockpile and not at the crafter's cell
@@ -693,7 +696,8 @@ Rimatomics' names only when it is loaded, and count as known gaps without it. A
 fifth asserts the arithmetic that sizes the work-type dialog's body
 (`WorkTypesWindowFitsItsList`). Two need a map
 and resolve a work target's room: one with no room of its own
-(`JobAtAWallFindsTheRoom`), and one in an exterior wall, from either side
+(`JobAtAWallFindsTheRoom`, for work, for recreation and for a job that only
+queues the wall), and one in an exterior wall, from either side
 (`JobInAnOuterWallFindsTheRoomInside`).
 
 **Round trips** (`SavingAndLoading`). Save, load back through the

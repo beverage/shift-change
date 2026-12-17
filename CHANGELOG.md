@@ -19,6 +19,12 @@ posted on the Steam Workshop for that version, sorted into Added, Changed, Remov
   hat was taken off the stand while they walked to it, they still left their own hat behind. They
   now change into the clothes the stand holds when they get there, so their own hat stays on, and a
   hat added during the walk goes on too. Found by Spagles.
+- A job at something on another map, as mods that join several maps give out, was read as if its
+  coordinates were on this one. A stand could dress a colonist for it or keep them in uniform.
+  It now counts as outside every stand: nobody dresses for it, and a colonist in uniform changes
+  back before they leave. Found by Spagles.
+- Recreation at something solid, such as a wall, was placed in no room, so a stand in that room
+  never dressed anyone for it. It is now placed in the room beside it, as work already was.
 
 Unchanged: on a map in vacuum, a stand takes no vacsuit off a colonist whose job goes out into
 it. If a duster takes the place of the stand's vacsuit while they walk over, they keep their

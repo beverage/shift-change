@@ -1168,6 +1168,13 @@ staying dressed cannot disagree about where a stand's work is.
 - **Off the stand's own map it answers false**, before anything else is read. A
   colonist on shift who leaves with a caravan keeps the ledger by design, and a
   job boundary on another map must not be measured against this one.
+- **A job at a thing on another map is outside too.** Its cell's coordinates
+  belong to that map, so `ReadPlace` answers `JobPlace.OtherMap` in place of a
+  cell. That is not the same answer as a job that names no place. Neither
+  dresses anyone, but a colonist in uniform keeps it on through a job with no
+  place, where nothing says they are leaving, and changes back before a job on
+  another map. `Unreadable` tells the two apart, and the first place a job names
+  that is not `Unreadable` decides.
 - **A radius is inclusive.** A cell is in when its squared distance from the
   stand is at most r², exactly the cells `GenDraw.DrawRadiusRing` outlines, since
   `GenRadial.NumCellsInRadius` counts every cell out to r plus `float.Epsilon`.

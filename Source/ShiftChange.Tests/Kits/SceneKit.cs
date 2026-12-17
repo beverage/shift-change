@@ -952,7 +952,7 @@ namespace ShiftChange.Tests
             GenDebug.ClearArea(pad, map);
         }
 
-        /// <summary>Side of the square map <see cref="SecondMap"/> makes.</summary>
+        /// <summary>Side of the square map <see cref="SecondMap"/> makes by default.</summary>
         internal const int SecondMapSize = 50;
 
         /// <summary>
@@ -976,7 +976,7 @@ namespace ShiftChange.Tests
         /// looked at throws. Vanilla's debug action makes its new pocket map the current map, and
         /// an origin map in play has always been drawn.</para>
         /// </summary>
-        internal static Map SecondMap(Map source)
+        internal static Map SecondMap(Map source, int size = SecondMapSize)
         {
             MapGeneratorDef generator = DefDatabase<MapGeneratorDef>.GetNamedSilentFail("SpacePocket");
             if (generator == null)
@@ -984,7 +984,7 @@ namespace ShiftChange.Tests
                 return null;
             }
             Map map = PocketMapUtility.GeneratePocketMap(
-                new IntVec3(SecondMapSize, 1, SecondMapSize), generator, null, source);
+                new IntVec3(size, 1, size), generator, null, source);
             map.regionAndRoomUpdater.Enabled = true;
             map.mapDrawer.RegenerateEverythingNow();
             return map;

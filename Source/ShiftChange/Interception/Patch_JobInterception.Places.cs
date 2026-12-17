@@ -71,18 +71,18 @@ namespace ShiftChange
         /// <summary>
         /// Reads one place a job names: a thing at the cell where it is held, and
         /// a solid place at its own cell with the room cell beside it
-        /// (<see cref="RoomBearing"/>). <see cref="PlaceCovered"/> and
-        /// <see cref="AddAirTarget"/> both read through this, so the catchment
-        /// checks and the vacuum walk cannot disagree about where a job goes.
-        /// It reads a solid place as <see cref="TargetPlace"/> reads the job's
-        /// own location, through <see cref="RoomBearing"/>, so a wall's repair is
-        /// inside or outside by the same rule whichever check asks.
+        /// (<see cref="RoomBearing"/>). <see cref="TargetPlace"/>,
+        /// <see cref="JoyTargetPlace"/>, <see cref="PlaceCovered"/> and
+        /// <see cref="AddAirTarget"/> all read through this, so the dress arms, the
+        /// catchment checks and the vacuum walk cannot disagree about where a job
+        /// goes, and a wall's repair is inside or outside by one rule.
         /// </summary>
         internal static PlaceRead ReadPlace(LocalTargetInfo place, Map map, out JobPlace read)
         {
             read = JobPlace.Invalid;
             if (place.HasThing && place.Thing.MapHeld != null && place.Thing.MapHeld != map)
             {
+                read = JobPlace.OtherMap;
                 return PlaceRead.OtherMap;
             }
             IntVec3 cell = place.HasThing ? place.Thing.PositionHeld : place.Cell;
@@ -123,7 +123,9 @@ namespace ShiftChange
         /// of <c>targetQueueA</c>. A job built from a target queue, such as
         /// vanilla cleaning or a Pick Up And Haul haul, leaves targetA empty. The
         /// jobs in <see cref="JobRoomTargets.RoomIsTargetB"/> answer from targetB
-        /// first.
+        /// first. The first place that can be read settles it, on this map or
+        /// another: a job that starts on another map is not looked up again by a
+        /// later target that happens to lie here.
         /// </summary>
         internal static JobPlace TargetPlace(Job job, Map map)
         {
@@ -132,21 +134,15 @@ namespace ShiftChange
             // the thing lay. The arms ask at a job boundary, before the pickup; the
             // catch-up sweep can ask mid-carry, where the carrier's room is the one
             // a freed stand would have to be in to match anyway.
-            if (JobRoomTargets.UsesTargetB(job.def))
+            JobPlace read;
+            if (JobRoomTargets.UsesTargetB(job.def)
+                && ReadPlace(job.targetB, map, out read) != PlaceRead.Unreadable)
             {
-                IntVec3 carried = job.targetB.HasThing
-                    ? job.targetB.Thing.PositionHeld
-                    : job.targetB.Cell;
-                if (carried.IsValid && carried.InBounds(map))
-                {
-                    return new JobPlace(carried, RoomBearing(carried, job.targetB, map));
-                }
+                return read;
             }
-
-            IntVec3 cell = job.targetA.HasThing ? job.targetA.Thing.PositionHeld : job.targetA.Cell;
-            if (cell.IsValid && cell.InBounds(map))
+            if (ReadPlace(job.targetA, map, out read) != PlaceRead.Unreadable)
             {
-                return new JobPlace(cell, RoomBearing(cell, job.targetA, map));
+                return read;
             }
 
             List<LocalTargetInfo> queue = job.targetQueueA;
@@ -154,10 +150,9 @@ namespace ShiftChange
             {
                 for (int i = 0; i < queue.Count; i++)
                 {
-                    IntVec3 queued = queue[i].HasThing ? queue[i].Thing.PositionHeld : queue[i].Cell;
-                    if (queued.IsValid && queued.InBounds(map))
+                    if (ReadPlace(queue[i], map, out read) != PlaceRead.Unreadable)
                     {
-                        return JobPlace.At(queued);
+                        return read;
                     }
                 }
             }

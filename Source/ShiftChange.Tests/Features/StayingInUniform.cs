@@ -153,6 +153,89 @@ namespace ShiftChange.Tests
         }
 
         /// <summary>
+        /// Work at a thing on another map is outside every stand's reach, whatever its
+        /// coordinates read here. The steel there lies at the cell of the steel here, inside the
+        /// stand's room and its ring, so a reader that took its coordinates alone would dress
+        /// them for it and keep them dressed. Instead it dresses nobody, and a colonist in
+        /// uniform changes back before they leave. Work at the steel here does the opposite at
+        /// each step (the control), and a job that names no place at all still keeps the uniform
+        /// on, which is how the two answers differ.
+        /// </summary>
+        [Test]
+        [TestDescription("work on another map dresses nobody, and changes a colonist in uniform back before they go")]
+        internal IEnumerator WorkOnAnotherMapChangesThemBackFirst()
+        {
+            return Staged((map, pad) => Stage(map, pad, StageKit.Displacing, enclose: true), InARoom, Body);
+
+            void Body(Scene scene, Scenario scenario)
+            {
+                string name = scene.Colonist.LabelShort;
+                WorkTypeDef doctor = WorkType("Doctor");
+                WorkGiverDef tend = Giver("DoctorTendToHumanlikes");
+                TerrainDef floor = DefDatabase<TerrainDef>.GetNamedSilentFail("WoodPlankFloor");
+                // As wide as this map, so that a cell in the room exists on both.
+                Map away = scene.SecondMap = SecondMap(scene.Map, System.Math.Max(scene.Map.Size.x, scene.Map.Size.z));
+                if (doctor == null || tend == null || floor == null || away == null)
+                {
+                    scenario.Check(false, "the game has Doctor work, and a second map could be made");
+                    return;
+                }
+                scene.Comp.ToggleWork(doctor);
+                MakeCalm(scene.Map);
+                scenario.Note("Doctor is ticked on the stand, and the map is calm");
+                IntVec3 cell = scene.OutfitStand.Position + new IntVec3(1, 0, 2);
+                Thing here = CatchmentKit.Steel(scene.Map, cell);
+                away.terrainGrid.SetTerrain(cell, floor);
+                Thing there = CatchmentKit.Steel(away, cell);
+                scenario.Check(here.Position == there.Position && scene.Comp.Covers(cell, scene.Map),
+                            "steel lies in the stand's room, and more on a second map at the same coordinates");
+
+                scenario.Check(!SendsToChange(scene, CatchmentKit.JobOn(JobDefOf.Wait, tend, there)),
+                            name + " is not sent to change for Doctor work at the steel on the second map");
+                scenario.Check(SendsToChange(scene, CatchmentKit.JobOn(JobDefOf.Wait, tend, here)),
+                            "but is for the same work at the steel in the room");
+
+                scenario.Check(SwapNow(scenario, scene), name + " changes into the stand's duster");
+                if (!scenario.Check(scene.Comp.OnShift, "and is on shift"))
+                {
+                    return;
+                }
+                NotSentStraightBack(scenario, scene);
+                StaysOnHereAndNotThere("serving its room", "the room");
+
+                scene.Comp.SetServes(CatchmentKind.Radius);
+                scene.Comp.SetServeRadius(3);
+                scenario.Note("Within a radius is chosen under Serves, and the radius set to 3 cells");
+                StaysOnHereAndNotThere("serving a radius", "the ring");
+                scenario.Check(!SendsToChange(scene, JobMaker.MakeJob(JobDefOf.GotoWander, here)),
+                            "wandering over to the steel here keeps it on too");
+                scenario.Check(SendsToChange(scene, JobMaker.MakeJob(JobDefOf.GotoWander, there)),
+                            "and to the steel on the second map does not");
+
+                // The first place that can be read decides, so a later one here does not stand in
+                // for it.
+                Job queued = JobMaker.MakeJob(JobDefOf.Wait);
+                queued.targetQueueA = new List<LocalTargetInfo> { there, here };
+                scenario.Check(Patch_JobInterception.TargetPlace(queued, scene.Map).OnOtherMap,
+                            "a job that starts on the second map counts as there, though it goes on here");
+                Job played = JobMaker.MakeJob(JobDefOf.Wait, here, there);
+                scenario.Check(Patch_JobInterception.JoyTargetPlace(played, scene.Map).OnOtherMap,
+                            "and so does recreation with its seat on the second map and its board here");
+
+                void StaysOnHereAndNotThere(string serving, string reach)
+                {
+                    scenario.Check(!SendsToChange(scene, CatchmentKit.JobOn(JobDefOf.Wait, tend, here)),
+                                serving + ", the stand keeps the uniform on for work at the steel in " + reach);
+                    scenario.Check(SendsToChange(scene, CatchmentKit.JobOn(JobDefOf.Wait, tend, there)),
+                                "and changes them back first for work at the steel on the second map");
+                    Job nowhere = JobMaker.MakeJob(JobDefOf.Wait);
+                    nowhere.workGiverDef = tend;
+                    scenario.Check(!SendsToChange(scene, nowhere), "while work that names no place keeps it on");
+                }
+            }
+        }
+
+        /// <summary>
         /// Work passing through is judged at both ends. A haul with its item and its destination
         /// inside the ring keeps the uniform on; with either end past it, the colonist changes
         /// back before the haul, while the stand is near. A cleaning run's queue is judged the

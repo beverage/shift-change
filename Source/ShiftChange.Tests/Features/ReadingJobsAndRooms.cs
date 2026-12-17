@@ -723,6 +723,17 @@ namespace ShiftChange.Tests
                                    + ", regions dirty on entry " + dirtyOnEntry);
                     }
                     scenario.Check(sameRoom, "and it is that room, the one the wall stands in");
+
+                    Job seat = JobMaker.MakeJob(JobDefOf.Wait);
+                    seat.targetB = wall;
+                    JobPlace played = Patch_JobInterception.JoyTargetPlace(seat, map);
+                    scenario.Check(played.Cell == cell && played.RoomCell == bearing,
+                                "recreation at the wall is placed there too");
+                    Job queued = JobMaker.MakeJob(JobDefOf.Wait);
+                    queued.targetQueueA = new List<LocalTargetInfo> { wall };
+                    JobPlace first = Patch_JobInterception.TargetPlace(queued, map);
+                    scenario.Check(first.Cell == cell && first.RoomCell == bearing,
+                                "and so is a job that only queues the wall");
                 }
                 finally
                 {

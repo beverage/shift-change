@@ -411,10 +411,10 @@ namespace ShiftChange
             // there. A radius or an area goes by what the stand is for (StaysDressed).
             else if (onShift.serves == CatchmentKind.Room)
             {
-                if (!target.IsValid || onShift.Covers(target, map))
+                if (target.Unreadable || onShift.Covers(target, map))
                 {
-                    // Inside the room, or neither the job's targets nor its queue name a cell on
-                    // this map: stay dressed.
+                    // Inside the room, or the job names no place to judge: stay dressed. A place
+                    // on another map is outside, so they change back before they leave this one.
                     return false;
                 }
             }
@@ -486,7 +486,7 @@ namespace ShiftChange
             if (served)
             {
                 // An unreadable location stays dressed, as in room mode.
-                return !target.IsValid || onShift.Covers(target, map);
+                return target.Unreadable || onShift.Covers(target, map);
             }
             // The first job out of bed changes a sleep stand's pawn back, wherever it is.
             if (onShift.HandlesRest())
@@ -501,7 +501,7 @@ namespace ShiftChange
             // Idling and the walks are judged where they go, and a wait, which goes nowhere,
             // where the pawn stands.
             return c.Incidental
-                   && onShift.Covers(target.IsValid ? target : JobPlace.At(pawn.Position), map);
+                   && onShift.Covers(target.Unreadable ? JobPlace.At(pawn.Position) : target, map);
         }
 
         /// <summary>
